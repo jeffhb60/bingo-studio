@@ -29,7 +29,11 @@ from bingo_studio.infrastructure.db.repository_errors import (
 from bingo_studio.infrastructure.db.session_repository import GameSessionRepository
 from bingo_studio.infrastructure.db.user_repository import UserRepository
 
-TEST_HASH = "$argon2id$v=19$m=19456,t=2,p=1$test-salt$test-hash"
+# Genuine encoded test-only hash; never use the fixture password in production.
+TEST_HASH = (
+    "$argon2id$v=19$m=19456,t=2,p=1$MDEyMzQ1Njc4OWFiY2RlZg$"
+    "G8re6N63CvyDOv7xc7m2vNi3W4nVcq0Wd9bxTMWCLV8"
+)
 
 
 @pytest.fixture

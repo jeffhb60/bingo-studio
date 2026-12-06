@@ -7,6 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from bingo_studio.domain.accounts import Preferences, normalize_username
+from bingo_studio.infrastructure.auth.passwords import validate_encoded_hash
 from bingo_studio.infrastructure.db.game_repository import utc_now_us
 from bingo_studio.infrastructure.db.models import UserPreferenceRow, UserRow
 from bingo_studio.infrastructure.db.repository_errors import (
@@ -47,20 +48,6 @@ def _account(row: UserRow) -> UserAccount:
     return UserAccount(row.id, row.username, row.enabled, row.created_at_us)
 
 
-def _validate_hash(password_hash: str) -> None:
-    # Only a basic storage guard, not cryptographic verification. Phase 3 owns
-    # generation, parameter validation, verification and session revocation.
-    if (
-        not isinstance(password_hash, str)
-        or not password_hash.startswith("$argon2id$")
-        or len(password_hash) <= len("$argon2id$")
-        or len(password_hash) > 1024
-        or not password_hash.isascii()
-        or any(ord(char) < 33 or ord(char) > 126 for char in password_hash)
-    ):
-        raise ValueError("An encoded Argon2id password hash is required.")
-
-
 def _validate_enabled(enabled: bool) -> None:
     if type(enabled) is not bool:
         raise ValueError("Enabled must be a boolean.")
@@ -83,7 +70,7 @@ class UserRepository:
 
     def create(self, username: str, password_hash: str, *, enabled: bool = True) -> UserAccount:
         name = normalize_username(username)
-        _validate_hash(password_hash)
+        validate_encoded_hash(password_hash)
         _validate_enabled(enabled)
         if self._db.scalar(select(UserRow.id).where(UserRow.username_key == name)) is not None:
             raise UsernameConflict("Username is already in use.")
@@ -130,7 +117,7 @@ class UserRepository:
     def credentials(self, user_id: UUID) -> UserCredentials:
         row = self._find(user_id)
         try:
-            _validate_hash(row.password_hash)
+            validate_encoded_hash(row.password_hash)
         except ValueError:
             raise PersistenceIntegrityError("Stored credential is invalid.") from None
         return UserCredentials(_account(row), row.password_hash)

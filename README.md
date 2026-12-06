@@ -2,7 +2,7 @@
 
 A customizable, multi-user Bingo caller built with Python and FastAPI. The target is reliable game calling, persistent game sessions, private custom game libraries, and a responsive web interface.
 
-**Status:** Phase 2 persistence (v0.3.0 candidate). The core engine, relational migrations, owner-scoped repositories and transactional draw/reset/delete commands are implemented. The HTTP application still exposes only its liveness endpoint and documentation. Authentication and the browser caller are not yet implemented; local development only. Live PostgreSQL acceptance is required before release.
+**Status:** Phase 3 authentication development, following the v0.3.0 pre-release. The Bingo engine and relational persistence are implemented and verified on SQLite and PostgreSQL 17. Identity and password security primitives are being added; HTTP authentication, session revocation, authorization and the browser caller are not yet implemented. Local development only; do not deploy publicly.
 
 ## Local development
 
@@ -40,6 +40,7 @@ uv run --locked pytest --cov=bingo_studio --cov-report=term-missing
 - [Testing](docs/TESTING.md)
 - [Phase 1 engine and acceptance](docs/PHASE_1.md)
 - [Phase 2 persistence and acceptance](docs/PHASE_2.md)
+- [Phase 3 authentication and acceptance](docs/PHASE_3.md)
 - [Security](docs/SECURITY.md)
 - [Deployment](docs/DEPLOYMENT.md)
 - [Contributing](CONTRIBUTING.md)

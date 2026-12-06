@@ -1,11 +1,19 @@
 # Changelog
 
-## Unreleased — planned 0.3.0
+## Unreleased — planned 0.4.0
+
+- Establish server-derived authenticated identity and password hashing contracts (3A).
+- Introduce Argon2id with explicit reviewed current and legacy profiles, random salts, strict PHC parsing and verified legacy rehash (3B).
+- Require 15–128 characters for new passwords; preserve exact UTF-8 input and bound verification work.
+- Strengthen credential repository validation; replace placeholder test hashes with genuine test-only hashes.
+- Add real cryptographic and cross-engine credential integration tests. Login, session revocation and ownership enforcement remain pending.
+
+## 0.3.0 — 2026-12-06
 
 - Introduce SQLAlchemy persistence models, explicit engine/session factories, and SQLite foreign-key enforcement.
 - Add initial Alembic revision 0001 for seven relational tables and portable constraints.
 - Add SQLite migration and schema integration tests, plus offline PostgreSQL DDL verification.
-- Record schema and transaction decisions in ADR-0002; live PostgreSQL verification remains pending.
+- Record schema and transaction decisions in ADR-0002.
 - Verify Phase 2A–2C locally: migration revision 0001, no schema drift, 165 tests passed without warnings, 99% overall coverage, Ruff and mypy passed.
 - Add owner-scoped game definition/version repositories with trusted classic seeding and append-only versions (2D).
 - Add version-pinned sessions, exact round restoration, forward-only revision-checked checkpoints, scoped list and delete operations (2E).
@@ -18,11 +26,13 @@
 - Add transaction-owning draw/reset commands with owner-scoped locking, revision checks and versioned replay receipts.
 - Preserve historical rounds on reset; add atomic revision-checked deletion of explicitly selected sessions.
 - Translate known database contention into retryable conflicts; roll back command state and receipts together on failure.
-- Add SQLite concurrency, replay, rollback, privacy and revision-limit integration tests (Phase 2G). Live PostgreSQL and locked acceptance remain pending.
+- Add SQLite concurrency, replay, rollback, privacy and revision-limit integration tests (Phase 2G).
 
 - Add live PostgreSQL acceptance job alongside Ubuntu and Windows SQLite checks; reuse migration, repository, rollback and concurrency tests against both engines.
 - Isolate each PostgreSQL test in its own disposable schema; preserve SQLite-specific checks and test database-enforced receipt failures on both engines.
 - Add backend-selection and SQLSTATE classification regression tests; require warning-free CI. Bump package metadata to 0.3.0; regenerate the lockfile and verify all acceptance gates before release.
+
+- Final Windows local verification: 272 tests passed, 99% overall coverage, no test warnings and no schema drift. Corrective PR #4 and post-merge CI passed on both SQLite runners (272 tests each) and PostgreSQL 17 (124 integration tests). v0.3.0 published as a pre-release.
 
 ## 0.2.0 — 2026-12-05
 

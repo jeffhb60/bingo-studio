@@ -197,3 +197,14 @@ Local PostgreSQL installation is not required if the mandatory live PostgreSQL C
 - [ ] Merge, verify main CI, tag and publish v0.3.0 pre-release only after acceptance.
 
 No deployment readiness claim is made. Phase 3 adds authentication, login sessions, password handling and enforced authenticated identity.
+
+
+## Phase 2 release closeout (2026-12-06)
+
+- Locked Windows local acceptance: 272 tests passed in 13.82 seconds, 99% overall coverage, no pytest warnings, mypy passed across 23 source files, Alembic 0001 at head and no schema drift.
+- Original PR #3 and its main CI had a lint-only failure while live PostgreSQL passed. The original merge occurred before all checks passed. Corrective PR #4 resolved the line-length violation. No revert PR was merged.
+- [Corrective PR CI](https://github.com/jeffhb60/bingo-studio/actions/runs/47612156091) passed. [Final main CI](https://github.com/jeffhb60/bingo-studio/actions/runs/47612237911) passed all three jobs: Ubuntu SQLite 272 tests, Windows SQLite 272 tests, PostgreSQL 17 live integration 124 tests.
+- Main commit `82395afb0a59d2564e765e3a606511f0e5a132b7388c3e015727d9c1986d72d6`; [v0.3.0 pre-release](https://github.com/jeffhb60/bingo-studio/releases/tag/v0.3.0) published at 2026-12-06 05:20:50 UTC.
+- Remaining defensive conditional-write branches are not a reason to weaken tests or claim 100% coverage. No production load, security or deployment readiness claim. Branch-protection enforcement was not independently verified.
+
+The release evidence above supersedes earlier pending verification statements. Phase 3 may proceed.
