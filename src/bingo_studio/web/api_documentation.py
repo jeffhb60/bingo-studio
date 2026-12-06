@@ -268,7 +268,7 @@ def _error_responses(codes: list[ErrorCode]) -> dict[str, Any]:
         if ErrorCode.RATE_LIMITED in group or ErrorCode.DATABASE_CONTENTION in group:
             response["headers"] = {
                 "Retry-After": {
-                    "description": "Seconds to wait; present for throttling or known rollback only.",
+                    "description": "Seconds to wait; only for throttling or known rollback.",
                     "schema": {"type": "integer"},
                 }
             }
