@@ -1,4 +1,4 @@
-"""Host-only account provisioning use cases, independent of CLI and database."""
+"""Host-only account lifecycle use cases, independent of CLI and database."""
 
 from dataclasses import dataclass
 from typing import Protocol
@@ -20,6 +20,10 @@ class AccountAlreadyExists(Exception):
     """A normalized username is already registered."""
 
 
+class AccountNotFound(Exception):
+    """The requested account does not exist."""
+
+
 class AccountStorageError(Exception):
     """An account storage operation did not complete successfully."""
 
@@ -28,6 +32,10 @@ class AccountAdminStore(Protocol):
     def create(self, username: str, password_hash: str) -> ManagedAccount: ...
 
     def list_accounts(self) -> tuple[ManagedAccount, ...]: ...
+
+    def reset_password(self, username: str, password_hash: str) -> ManagedAccount: ...
+
+    def set_enabled(self, username: str, enabled: bool) -> ManagedAccount: ...
 
 
 class AccountAdministration:
@@ -45,3 +53,13 @@ class AccountAdministration:
 
     def list_accounts(self) -> tuple[ManagedAccount, ...]:
         return self._store.list_accounts()
+
+    def reset_password(self, username: str, password: str) -> ManagedAccount:
+        name = normalize_username(username)
+        validate_new_password(password)
+        return self._store.reset_password(name, self._hasher.hash_password(password))
+
+    def set_enabled(self, username: str, enabled: bool) -> ManagedAccount:
+        if type(enabled) is not bool:
+            raise ValueError("Enabled must be a boolean.")
+        return self._store.set_enabled(normalize_username(username), enabled)

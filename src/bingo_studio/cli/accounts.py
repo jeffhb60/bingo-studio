@@ -12,6 +12,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from bingo_studio.application.account_admin import (
     AccountAdministration,
     AccountAlreadyExists,
+    AccountNotFound,
     AccountStorageError,
 )
 from bingo_studio.application.auth_contracts import PasswordHashError
@@ -59,6 +60,12 @@ def _parser() -> argparse.ArgumentParser:
     create = commands.add_parser("create", help="Create an account using a hidden password prompt.")
     create.add_argument("username", help="ASCII username (3–40 characters).")
     commands.add_parser("list", help="List account identifiers, usernames and status.")
+    reset = commands.add_parser("reset-password", help="Reset password and revoke sessions.")
+    reset.add_argument("username", help="Account username.")
+    disable = commands.add_parser("disable", help="Disable account and revoke sessions.")
+    disable.add_argument("username", help="Account username.")
+    enable = commands.add_parser("enable", help="Enable account and revoke any old sessions.")
+    enable.add_argument("username", help="Account username.")
     return parser
 
 
@@ -74,6 +81,14 @@ def main(argv: Sequence[str] | None = None) -> int:
                 username = normalize_username(args.username)
                 account = admin.create(username, _prompt_password())
                 print(f"Created account: {account.username} ({account.user_id})")
+            elif args.command == "reset-password":
+                username = normalize_username(args.username)
+                account = admin.reset_password(username, _prompt_password())
+                print(f"Password reset: {account.username}. All login sessions revoked.")
+            elif args.command in {"disable", "enable"}:
+                account = admin.set_enabled(args.username, args.command == "enable")
+                status = "Enabled" if account.enabled else "Disabled"
+                print(f"{status} account: {account.username}. All login sessions revoked.")
             else:
                 accounts = admin.list_accounts()
                 if not accounts:
@@ -89,6 +104,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 1
     except AccountAlreadyExists:
         print("Username is already in use.", file=sys.stderr)
+        return 1
+    except AccountNotFound:
+        print("Account not found.", file=sys.stderr)
         return 1
     except ValueError:
         print("Invalid username, password or database configuration.", file=sys.stderr)

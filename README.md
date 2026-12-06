@@ -2,7 +2,7 @@
 
 A customizable, multi-user Bingo caller built with Python and FastAPI. The target is reliable game calling, persistent game sessions, private custom game libraries, and a responsive web interface.
 
-**Status:** Phase 3 authentication development, following the v0.3.0 pre-release. The Bingo engine and relational persistence are implemented and verified on SQLite and PostgreSQL 17. Identity, password hashing, internal login sessions and host-only account provisioning are implemented; HTTP authentication, account-wide revocation, authorization and the browser caller are not yet implemented. Local development only; do not deploy publicly.
+**Status:** Phase 3 authentication development, following the v0.3.0 pre-release. The Bingo engine and relational persistence are implemented and verified on SQLite and PostgreSQL 17. Identity, password hashing, internal login sessions, host-only account administration and atomic account-wide revocation are implemented; HTTP authentication, authorization and the browser caller are not yet implemented. Local development only; do not deploy publicly.
 
 ## Local development
 
@@ -30,9 +30,12 @@ After `uv run --locked alembic upgrade head`, run these commands from a trusted 
 ```sh
 uv run --locked python -m bingo_studio.cli.accounts create alice
 uv run --locked python -m bingo_studio.cli.accounts list
+uv run --locked python -m bingo_studio.cli.accounts reset-password alice
+uv run --locked python -m bingo_studio.cli.accounts disable alice
+uv run --locked python -m bingo_studio.cli.accounts enable alice
 ```
 
-Creation requires a hidden password prompt and confirmation (15–128 characters). Never put passwords on the command line or in shell scripts. Verify `BINGO_DATABASE_URL` targets the intended database before creating an account. Listing displays only username, status and UUID. Host access is the administrative trust boundary; there is no public sign-up. Password reset and disabling accounts will be added in Phase 3F. HTTP login is not exposed yet.
+Creation and password reset require a hidden password prompt and confirmation (15–128 characters). Never put passwords on the command line or in shell scripts. Verify `BINGO_DATABASE_URL` targets the intended database before creating an account. Listing displays only username, status and UUID. Host access is the administrative trust boundary; there is no public sign-up. Password resets and every explicit enable/disable command revoke all login sessions for the target account. Reset does not enable a disabled account. HTTP login is not exposed yet.
 
 ## Verification
 

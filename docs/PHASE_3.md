@@ -74,9 +74,30 @@ Python 3.13.5: 19 new tests passed, including real password hashing and login fo
 - [ ] Run locked lint, format, mypy, Alembic check and full warnings-as-errors tests; commit/push.
 - [ ] Manually verify hidden prompt on supported terminal and live PostgreSQL CI before Phase 3 acceptance.
 
-## Remaining increments
+## Increment 3F: account lifecycle and atomic revocation
 
-- 3F: password change/reset, account disabling, safe credential updates and atomic session revocation.
+Remote 3E commit `1a20d9f` contains host-side account administration. User reported completion; exact locked 3C–3E local transcripts were not supplied. The reconstructed 3F regression includes these tests.
+
+- Extend the host-only admin store and CLI with `reset-password USERNAME`, `disable USERNAME`, and `enable USERNAME`. Reset uses the same hidden confirmed interactive password prompt as create. New passwords meet the 15–128 code-point policy and are hashed outside the database write transaction. Missing accounts receive an explicit administrative error; no credentials are included in output. Reset preserves enabled/disabled state. No account deletion or public registration is introduced.
+- `UserRepository.set_enabled` and `replace_password_hash` take the account write lock before deleting all login-session rows for that account, including expired rows. Every explicit status command, even repeated enable/disable, revokes sessions intentionally. The admin adapter obtains the account lock using the canonical username as its first database statement. Only the current reviewed Argon2id profile is accepted for new credential replacement. The row update and all session deletions are committed together; failure rolls back both. A legitimate legacy login rehash is still a conditional credential upgrade, not a password change, and does not revoke other sessions. Direct SQL administration bypasses these guarantees and is unsupported as an account lifecycle path.
+- `AuthenticationService.change_password(token, current, replacement)` validates the new-password policy, resolves the account solely from a live token, verifies the current password outside the write transaction and hashes the replacement. A conditional no-op account UPDATE matches the verified credential, canonical identity and enabled state, acquiring the same account-first write lock as login. It then conditionally deletes the current token row only if it still belongs to that user and remains unexpired. This serializes against logout and checks expiry again after hashing. Only then does it replace the hash and revoke every remaining login session, all in the same transaction. Returns `True` only after commit, `False` for failed/stale authentication, and raises `ValueError` for invalid replacement policy. The user must log in again after success. Internal backend exceptions propagate; the future HTTP boundary must sanitize errors and enforce rate limits/CSRF. No caller-supplied actor UUID is accepted by this operation.
+- Independent concurrent login/reset or login/disable operations serialize on the user row. A stale verified credential cannot issue a new session after a password reset; a session issued before reset is deleted by reset. Two competing self-changes from the same verified hash cannot both succeed. Revocation prevents previously issued tokens from returning on re-enable. A login using the still-valid password that overlaps a disable followed immediately by re-enable may succeed if the account is enabled at its conditional write; no permanent authentication epoch is introduced here. Operations already authorized before revocation are not forcibly interrupted; Phase 3G must define and test transactional identity/ownership boundaries for gameplay. A commit/network failure may be ambiguous; do not blindly retry administrative changes.
+- No schema, dependency or version changes; migration remains 0002. No public HTTP login, password-change routes, roles, cookies, CSRF or rate limits are introduced. Compromised-password screening, load/resource review and full security acceptance remain outstanding.
+
+### Preparation evidence
+
+Python 3.13.5: 25 new integration tests against migrated SQLite files; 373 combined deterministic tests passed in 34.92 seconds with warnings as errors, 99% measured coverage (1243 statements, 9 missed; 258 branches, 9 partial). Account admin application and store 100%, CLI 98%, user repository 98%, login adapter 97%. Tests cover owner-scoped revocation, reset of a disabled account, no resurrection on re-enable, failed/current/expired token paths, rollback after actual DELETE, both login/reset orderings with independent threads, competing self-changes, and CLI commands. Two existing Hypothesis modules were excluded because Hypothesis is unavailable in preparation. Expected full locked suite: 375. Exact locked dependencies, Ruff, mypy, live PostgreSQL and actual interactive terminal prompt behavior remain unverified in this preparation environment. Shared integration tests are included in existing PostgreSQL CI.
+
+### Acceptance checklist
+
+- [ ] Self-change requires current password and live token, rechecks both after password work and commits only after full revocation.
+- [ ] Trusted reset and status changes revoke only target-account sessions; reset preserves status and re-enable never restores old tokens.
+- [ ] Concurrent login and credential change, competing self-changes, logout/expiry race and failed revocation tested.
+- [ ] CLI accepts no password argument, prompts securely and reports missing accounts/storage failure without secrets.
+- [ ] Run locked lint, formatting, mypy, Alembic check and full warnings-as-errors tests; commit/push.
+- [ ] Run portable lifecycle tests against live PostgreSQL before Phase 3 acceptance.
+
+## Remaining increments
 - 3G: authenticated owner enforcement and cross-user isolation tests.
 - 3H: CSRF, cookies, rate limiting, input/resource bounds and security failure handling.
 - 3I: final cross-engine tests, review, version bump and release acceptance.

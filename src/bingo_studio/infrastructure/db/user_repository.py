@@ -3,13 +3,13 @@
 from dataclasses import dataclass, field
 from uuid import UUID, uuid4
 
-from sqlalchemy import select
+from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session
 
 from bingo_studio.domain.accounts import Preferences, normalize_username
-from bingo_studio.infrastructure.auth.passwords import validate_encoded_hash
+from bingo_studio.infrastructure.auth.passwords import CURRENT_PROFILE, validate_encoded_hash
 from bingo_studio.infrastructure.db.game_repository import utc_now_us
-from bingo_studio.infrastructure.db.models import UserPreferenceRow, UserRow
+from bingo_studio.infrastructure.db.models import LoginSessionRow, UserPreferenceRow, UserRow
 from bingo_studio.infrastructure.db.repository_errors import (
     PersistenceIntegrityError,
     RecordNotFound,
@@ -122,10 +122,39 @@ class UserRepository:
             raise PersistenceIntegrityError("Stored credential is invalid.") from None
         return UserCredentials(_account(row), row.password_hash)
 
+    def _revoke_sessions(self, user_id: UUID) -> None:
+        # Caller holds the account write lock; login takes that same lock first.
+        self._db.execute(delete(LoginSessionRow).where(LoginSessionRow.user_id == user_id))
+
     def set_enabled(self, user_id: UUID, enabled: bool) -> UserAccount:
+        """Change account status and revoke all sessions, including on repeated requests."""
+        require_owner(user_id)
         _validate_enabled(enabled)
-        row = self._find(user_id)
-        account = _account(row)
-        row.enabled = enabled
-        self._db.flush()
-        return UserAccount(account.user_id, account.username, enabled, account.created_at_us)
+        locked = self._db.execute(
+            update(UserRow)
+            .where(UserRow.id == user_id)
+            .values(enabled=enabled)
+            .returning(UserRow.id)
+        ).scalar_one_or_none()
+        if locked is None:
+            raise RecordNotFound("User not found.")
+        account = _account(self._find(user_id))
+        self._revoke_sessions(user_id)
+        return account
+
+    def replace_password_hash(self, user_id: UUID, password_hash: str) -> UserAccount:
+        """Trusted credential replacement; caller must authorize it first."""
+        require_owner(user_id)
+        if validate_encoded_hash(password_hash) != CURRENT_PROFILE:
+            raise ValueError("Replacement credential must use the current password profile.")
+        locked = self._db.execute(
+            update(UserRow)
+            .where(UserRow.id == user_id)
+            .values(password_hash=password_hash)
+            .returning(UserRow.id)
+        ).scalar_one_or_none()
+        if locked is None:
+            raise RecordNotFound("User not found.")
+        account = _account(self._find(user_id))
+        self._revoke_sessions(user_id)
+        return account

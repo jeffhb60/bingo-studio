@@ -1,14 +1,19 @@
 """Transaction-owning account administration adapter."""
 
+from uuid import UUID
+
+from sqlalchemy import update
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session, sessionmaker
 
 from bingo_studio.application.account_admin import (
     AccountAlreadyExists,
+    AccountNotFound,
     AccountStorageError,
     ManagedAccount,
 )
-from bingo_studio.infrastructure.db.repository_errors import RepositoryError
+from bingo_studio.infrastructure.db.models import UserRow
+from bingo_studio.infrastructure.db.repository_errors import RecordNotFound, RepositoryError
 from bingo_studio.infrastructure.db.user_repository import (
     UserAccount,
     UsernameConflict,
@@ -18,6 +23,19 @@ from bingo_studio.infrastructure.db.user_repository import (
 
 def _managed(account: UserAccount) -> ManagedAccount:
     return ManagedAccount(account.user_id, account.username, account.enabled)
+
+
+def _lock_account(db: Session, username: str) -> UUID:
+    # First SQL statement is a write, matching login's account-first lock order.
+    identifier = db.execute(
+        update(UserRow)
+        .where(UserRow.username_key == username, UserRow.username == username)
+        .values(enabled=UserRow.enabled)
+        .returning(UserRow.id)
+    ).scalar_one_or_none()
+    if not isinstance(identifier, UUID):
+        raise RecordNotFound("User not found.")
+    return identifier
 
 
 class DatabaseAccountAdminStore:
@@ -42,3 +60,26 @@ class DatabaseAccountAdminStore:
                 return tuple(_managed(account) for account in UserRepository(db).list_accounts())
         except (RepositoryError, SQLAlchemyError):
             raise AccountStorageError("Account listing failed.") from None
+
+    def reset_password(self, username: str, password_hash: str) -> ManagedAccount:
+        try:
+            with self._factory.begin() as db:
+                user_id = _lock_account(db, username)
+                account = UserRepository(db).replace_password_hash(user_id, password_hash)
+                result = _managed(account)
+        except RecordNotFound:
+            raise AccountNotFound("Account not found.") from None
+        except (RepositoryError, SQLAlchemyError):
+            raise AccountStorageError("Password reset did not complete successfully.") from None
+        return result
+
+    def set_enabled(self, username: str, enabled: bool) -> ManagedAccount:
+        try:
+            with self._factory.begin() as db:
+                user_id = _lock_account(db, username)
+                result = _managed(UserRepository(db).set_enabled(user_id, enabled))
+        except RecordNotFound:
+            raise AccountNotFound("Account not found.") from None
+        except (RepositoryError, SQLAlchemyError):
+            raise AccountStorageError("Account status change did not complete.") from None
+        return result

@@ -9,10 +9,14 @@
 - Add real cryptographic and cross-engine credential integration tests; local 3A–3B suite passed 308 tests.
 - Add committed credential login, generic denial, dummy verification and conditional legacy-hash upgrades (3C).
 - Add digest-only opaque login sessions, absolute expiry, logout and cleanup; migration 0002 preserves existing account/game data (3D).
-- Add migration, restart, stale-credential and rollback integration tests. HTTP transport, account-wide revocation, CSRF and ownership enforcement remain pending.
+- Add migration, restart, stale-credential and rollback integration tests. HTTP transport, CSRF and ownership enforcement remain pending.
 
 - Add host-only account provisioning and safe account listing CLI with interactive hidden password confirmation, transaction-owned writes and sanitized errors (3E).
-- Add CLI and account lifecycle integration tests; password reset/disable and account-wide revocation remain pending.
+- Add CLI and account provisioning integration tests.
+
+- Add trusted password-reset, disable and enable CLI commands with atomic account-wide session revocation (3F).
+- Add internal self-service password change requiring a live token and current credential, with transactional recheck and full revocation.
+- Exercise credential/disable races, competing self-changes, rollback and cross-account revocation isolation. Public authentication transport remains deferred.
 
 ## 0.3.0 — 2026-12-06
 

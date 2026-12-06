@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from bingo_studio.application.auth_contracts import AuthenticatedIdentity, PasswordHasher
 from bingo_studio.application.login_contracts import LoginGrant
 from bingo_studio.domain.accounts import normalize_username
-from bingo_studio.domain.password_policy import encode_candidate
+from bingo_studio.domain.password_policy import encode_candidate, validate_new_password
 from bingo_studio.infrastructure.auth.passwords import (
     CURRENT_PROFILE,
     Argon2PasswordHasher,
@@ -41,8 +41,8 @@ class AuthenticationService:
     Password work happens outside database transactions. The subsequent first
     statement conditionally updates the account, serializing session issuance
     against future password-change/disable transactions on the same account.
-    Rate limits, CSRF, secure cookie transport and account-wide revocation are
-    required before public exposure in subsequent increments.
+    Rate limits, CSRF and secure cookie transport are required before public
+    exposure in subsequent increments.
     """
 
     def __init__(
@@ -157,6 +157,55 @@ class AuthenticationService:
             return
         with self._factory.begin() as db:
             db.execute(delete(LoginSessionRow).where(LoginSessionRow.token_digest == digest))
+
+    def change_password(self, token: str | None, current: str, replacement: str) -> bool:
+        """Require the active session and current password; revoke every session on success.
+
+        Invalid replacement policy raises ValueError. Invalid authentication returns False.
+        Hash work precedes the write transaction; no caller-supplied user ID is accepted.
+        """
+        validate_new_password(replacement)
+        identity = self.resolve(token)
+        digest = _digest(token)
+        if identity is None or digest is None:
+            return False
+        credentials = self._credentials(identity.username)
+        if credentials is None or credentials.account.user_id != identity.user_id:
+            return False
+        if not self._hasher.verify_password(current, credentials.password_hash).valid:
+            return False
+        new_hash = self._hasher.hash_password(replacement)
+        with self._factory.begin() as db:
+            # Serialize against login, reset and disable; recheck the exact verified hash.
+            locked = db.execute(
+                update(UserRow)
+                .where(
+                    UserRow.id == identity.user_id,
+                    UserRow.enabled.is_(True),
+                    UserRow.username == identity.username,
+                    UserRow.username_key == identity.username,
+                    UserRow.password_hash == credentials.password_hash,
+                )
+                .values(password_hash=UserRow.password_hash)
+                .returning(UserRow.id)
+            ).scalar_one_or_none()
+            if locked is None:
+                return False
+            # Consume this session conditionally, serializing against logout. Expiry
+            # is rechecked after password work and the account lock, not just at entry.
+            consumed = db.execute(
+                delete(LoginSessionRow)
+                .where(
+                    LoginSessionRow.token_digest == digest,
+                    LoginSessionRow.user_id == identity.user_id,
+                    LoginSessionRow.expires_at_us > self._clock(),
+                )
+                .returning(LoginSessionRow.token_digest)
+            ).scalar_one_or_none()
+            if consumed is None:
+                return False
+            UserRepository(db).replace_password_hash(identity.user_id, new_hash)
+        return True
 
     def prune_expired(self) -> int:
         """Host-side cleanup; callers do not need to prune before resolving sessions."""
