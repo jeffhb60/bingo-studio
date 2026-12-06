@@ -68,22 +68,14 @@ class GameSessionRepository:
         state = Round.start(version.definition, rng=rng)
         now = utc_now_us()
         row = GameSessionRow(
-            id=uuid4(),
-            owner_id=owner_id,
-            version_id=version_id,
-            revision=0,
-            created_at_us=now,
-            updated_at_us=now,
+            id=uuid4(), owner_id=owner_id, version_id=version_id, revision=0,
+            created_at_us=now, updated_at_us=now,
         )
         self._db.add(row)
         self._db.flush()
         round_row = GameRoundRow(
-            id=uuid4(),
-            session_id=row.id,
-            round_number=1,
-            snapshot=dict(serialize_round(state)),
-            created_at_us=now,
-            updated_at_us=now,
+            id=uuid4(), session_id=row.id, round_number=1,
+            snapshot=dict(serialize_round(state)), created_at_us=now, updated_at_us=now,
         )
         self._db.add(round_row)
         self._db.flush()
@@ -91,14 +83,9 @@ class GameSessionRepository:
 
     def _find(self, owner_id: UUID, session_id: UUID) -> GameSessionRow:
         require_owner(owner_id)
-        row = self._db.scalar(
-            select(GameSessionRow)
-            .where(
-                GameSessionRow.id == session_id,
-                GameSessionRow.owner_id == owner_id,
-            )
-            .execution_options(populate_existing=True)
-        )
+        row = self._db.scalar(select(GameSessionRow).where(
+            GameSessionRow.id == session_id, GameSessionRow.owner_id == owner_id,
+        ).execution_options(populate_existing=True))
         if row is None:
             raise RecordNotFound("Game session not found.")
         return row
@@ -114,11 +101,8 @@ class GameSessionRepository:
         )
         result = self._db.execute(
             select(GameSessionRow, GameRoundRow)
-            .outerjoin(
-                GameRoundRow,
-                (GameRoundRow.session_id == GameSessionRow.id)
-                & (GameRoundRow.round_number == latest),
-            )
+            .outerjoin(GameRoundRow, (GameRoundRow.session_id == GameSessionRow.id)
+                       & (GameRoundRow.round_number == latest))
             .where(GameSessionRow.id == session_id, GameSessionRow.owner_id == owner_id)
             .options(undefer(GameRoundRow.snapshot))
             .execution_options(populate_existing=True)
@@ -142,11 +126,9 @@ class GameSessionRepository:
 
     def list_sessions(self, owner_id: UUID) -> tuple[SessionSummary, ...]:
         require_owner(owner_id)
-        rows = self._db.scalars(
-            select(GameSessionRow)
-            .where(GameSessionRow.owner_id == owner_id)
-            .order_by(GameSessionRow.updated_at_us.desc(), GameSessionRow.id)
-        ).all()
+        rows = self._db.scalars(select(GameSessionRow).where(
+            GameSessionRow.owner_id == owner_id
+        ).order_by(GameSessionRow.updated_at_us.desc(), GameSessionRow.id)).all()
         return tuple(_summary(row) for row in rows)
 
     def save_progress(
@@ -165,27 +147,19 @@ class GameSessionRepository:
             return saved
         now = max(utc_now_us(), saved.summary.updated_at_us)
         changed = self._db.execute(
-            update(GameSessionRow)
-            .where(
-                GameSessionRow.id == session_id,
-                GameSessionRow.owner_id == owner_id,
+            update(GameSessionRow).where(
+                GameSessionRow.id == session_id, GameSessionRow.owner_id == owner_id,
                 GameSessionRow.revision == expected_revision,
-            )
-            .values(revision=expected_revision + 1, updated_at_us=now)
+            ).values(revision=expected_revision + 1, updated_at_us=now)
             .returning(GameSessionRow.id)
         ).scalar_one_or_none()
         if changed is None:
             raise RevisionConflict("Session revision changed.")
         # Same transaction as the compare-and-swap; a rollback undoes both updates.
-        updated_round = self._db.execute(
-            update(GameRoundRow)
-            .where(
-                GameRoundRow.id == saved.round_id,
-                GameRoundRow.session_id == session_id,
-            )
-            .values(snapshot=dict(serialize_round(state)), updated_at_us=now)
-            .returning(GameRoundRow.id)
-        ).scalar_one_or_none()
+        updated_round = self._db.execute(update(GameRoundRow).where(
+            GameRoundRow.id == saved.round_id, GameRoundRow.session_id == session_id,
+        ).values(snapshot=dict(serialize_round(state)), updated_at_us=now)
+            .returning(GameRoundRow.id)).scalar_one_or_none()
         if updated_round is None:
             raise PersistenceIntegrityError("Active round disappeared during checkpoint.")
         self._db.flush()
@@ -196,15 +170,10 @@ class GameSessionRepository:
         row = self._find(owner_id, session_id)
         if row.revision != expected_revision:
             raise RevisionConflict("Session revision changed.")
-        deleted = self._db.execute(
-            delete(GameSessionRow)
-            .where(
-                GameSessionRow.id == session_id,
-                GameSessionRow.owner_id == owner_id,
-                GameSessionRow.revision == expected_revision,
-            )
-            .returning(GameSessionRow.id)
-        ).scalar_one_or_none()
+        deleted = self._db.execute(delete(GameSessionRow).where(
+            GameSessionRow.id == session_id, GameSessionRow.owner_id == owner_id,
+            GameSessionRow.revision == expected_revision,
+        ).returning(GameSessionRow.id)).scalar_one_or_none()
         if deleted is None:
             raise RevisionConflict("Session revision changed.")
         self._db.flush()

@@ -47,13 +47,8 @@ def _to_version(library: GameDefinitionRow, row: GameVersionRow) -> GameVersion:
     ):
         raise PersistenceIntegrityError("Shared classic definition is inconsistent.")
     return GameVersion(
-        library.id,
-        row.id,
-        row.version_number,
-        library.owner_id,
-        library.shared_key,
-        definition,
-        row.created_at_us,
+        library.id, row.id, row.version_number, library.owner_id, library.shared_key,
+        definition, row.created_at_us,
     )
 
 
@@ -69,11 +64,8 @@ class GameDefinitionRepository:
         if not isinstance(definition, GameDefinition):
             raise GameValidationError("A validated game definition is required.")
         row = GameVersionRow(
-            id=uuid4(),
-            definition_id=library.id,
-            version_number=number,
-            definition_data=dict(serialize_definition(definition)),
-            created_at_us=utc_now_us(),
+            id=uuid4(), definition_id=library.id, version_number=number,
+            definition_data=dict(serialize_definition(definition)), created_at_us=utc_now_us(),
         )
         self._db.add(row)
         self._db.flush()
@@ -113,13 +105,10 @@ class GameDefinitionRepository:
         result = self._db.execute(
             select(GameDefinitionRow, GameVersionRow)
             .join(GameVersionRow, GameVersionRow.definition_id == GameDefinitionRow.id)
-            .where(
-                GameVersionRow.id == version_id,
-                or_(
-                    GameDefinitionRow.owner_id == owner_id,
-                    GameDefinitionRow.shared_key == CLASSIC_SHARED_KEY,
-                ),
-            )
+            .where(GameVersionRow.id == version_id, or_(
+                GameDefinitionRow.owner_id == owner_id,
+                GameDefinitionRow.shared_key == CLASSIC_SHARED_KEY,
+            ))
         ).one_or_none()
         if result is None:
             raise RecordNotFound("Game version not found.")
@@ -138,10 +127,8 @@ class GameDefinitionRepository:
             select(GameDefinitionRow, GameVersionRow)
             .join(GameVersionRow, GameVersionRow.definition_id == GameDefinitionRow.id)
             .where(
-                or_(
-                    GameDefinitionRow.owner_id == owner_id,
-                    GameDefinitionRow.shared_key == CLASSIC_SHARED_KEY,
-                ),
+                or_(GameDefinitionRow.owner_id == owner_id,
+                    GameDefinitionRow.shared_key == CLASSIC_SHARED_KEY),
                 GameVersionRow.version_number == latest_number,
             )
             .order_by(GameDefinitionRow.created_at_us, GameDefinitionRow.id)
@@ -152,19 +139,14 @@ class GameDefinitionRepository:
         self, owner_id: UUID, definition_id: UUID, definition: GameDefinition
     ) -> GameVersion:
         require_owner(owner_id)
-        library = self._db.scalar(
-            select(GameDefinitionRow).where(
-                GameDefinitionRow.id == definition_id,
-                GameDefinitionRow.owner_id == owner_id,
-            )
-        )
+        library = self._db.scalar(select(GameDefinitionRow).where(
+            GameDefinitionRow.id == definition_id, GameDefinitionRow.owner_id == owner_id,
+        ))
         if library is None:
             raise RecordNotFound("Game definition not found.")
-        latest = self._db.scalar(
-            select(func.max(GameVersionRow.version_number)).where(
-                GameVersionRow.definition_id == library.id
-            )
-        )
+        latest = self._db.scalar(select(func.max(GameVersionRow.version_number)).where(
+            GameVersionRow.definition_id == library.id
+        ))
         if latest is None:
             raise PersistenceIntegrityError("Game library has no definition version.")
         # Unique constraint rejects a concurrent duplicate; retry with a new transaction.
