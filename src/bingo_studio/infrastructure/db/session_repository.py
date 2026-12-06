@@ -7,6 +7,7 @@ from uuid import UUID, uuid4
 from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import Session, aliased, undefer
 
+from bingo_studio.application.game_contracts import SessionSummary as SessionSummary
 from bingo_studio.domain.rounds import Round
 from bingo_studio.domain.snapshots import restore_round, serialize_round
 from bingo_studio.infrastructure.db.game_repository import GameDefinitionRepository, utc_now_us
@@ -17,16 +18,6 @@ from bingo_studio.infrastructure.db.repository_errors import (
     RevisionConflict,
     require_owner,
 )
-
-
-@dataclass(frozen=True, slots=True)
-class SessionSummary:
-    session_id: UUID
-    owner_id: UUID
-    version_id: UUID
-    revision: int
-    created_at_us: int
-    updated_at_us: int
 
 
 @dataclass(frozen=True, slots=True)

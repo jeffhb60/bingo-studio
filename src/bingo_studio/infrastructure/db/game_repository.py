@@ -1,12 +1,12 @@
 """Owner-scoped game library and append-only definition versions."""
 
-from dataclasses import dataclass
 from time import time_ns
 from uuid import UUID, uuid4
 
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, aliased
 
+from bingo_studio.application.game_contracts import GameVersion as GameVersion
 from bingo_studio.domain.games import GameDefinition, GameValidationError
 from bingo_studio.domain.snapshots import serialize_definition
 from bingo_studio.domain.standard import standard_bingo
@@ -22,17 +22,6 @@ CLASSIC_SHARED_KEY = "classic-bingo"
 
 def utc_now_us() -> int:
     return time_ns() // 1_000
-
-
-@dataclass(frozen=True, slots=True)
-class GameVersion:
-    definition_id: UUID
-    version_id: UUID
-    version_number: int
-    owner_id: UUID | None
-    shared_key: str | None
-    definition: GameDefinition
-    created_at_us: int
 
 
 def _to_version(library: GameDefinitionRow, row: GameVersionRow) -> GameVersion:

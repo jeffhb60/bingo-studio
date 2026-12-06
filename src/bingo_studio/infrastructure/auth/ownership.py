@@ -1,52 +1,40 @@
 """Transaction-bound identity and owner-scoped game access; not HTTP transport."""
 
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
 from uuid import UUID
 
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session, sessionmaker
 
 from bingo_studio.application.auth_contracts import AuthenticatedIdentity
+from bingo_studio.application.game_contracts import (
+    CommandOutcome,
+    GameVersion,
+    SessionSummary,
+)
+from bingo_studio.application.game_contracts import (
+    SessionView as SessionView,
+)
+from bingo_studio.application.game_ports import AuthenticatedGamePort
 from bingo_studio.application.ownership import AuthenticationRequired
 from bingo_studio.domain.accounts import Preferences
-from bingo_studio.domain.games import Call, GameDefinition
-from bingo_studio.domain.matrix import MatrixColumn, build_call_matrix
-from bingo_studio.domain.rounds import RoundStatistics, RoundStatus
+from bingo_studio.domain.games import GameDefinition
+from bingo_studio.domain.matrix import build_call_matrix
 from bingo_studio.infrastructure.auth.login import _digest
 from bingo_studio.infrastructure.db.game_commands import (
-    CommandOutcome,
     GameCommandOperations,
     run_transaction,
 )
 from bingo_studio.infrastructure.db.game_repository import (
     GameDefinitionRepository,
-    GameVersion,
     utc_now_us,
 )
 from bingo_studio.infrastructure.db.models import LoginSessionRow, UserRow
 from bingo_studio.infrastructure.db.preference_repository import PreferenceRepository
 from bingo_studio.infrastructure.db.session_repository import (
     GameSessionRepository,
-    SessionSummary,
     StoredSession,
 )
-
-
-@dataclass(frozen=True, slots=True)
-class SessionView:
-    """Safe internal projection: no round snapshot, shuffled deck or future order."""
-
-    summary: SessionSummary
-    round_id: UUID
-    round_number: int
-    definition: GameDefinition
-    status: RoundStatus
-    statistics: RoundStatistics
-    history: tuple[Call, ...]
-    current: Call | None
-    previous: Call | None
-    matrix: tuple[MatrixColumn, ...]
 
 
 def _view(saved: StoredSession) -> SessionView:
@@ -101,7 +89,7 @@ def _authorize(db: Session, token: str | None, clock: Callable[[], int]) -> Auth
         raise AuthenticationRequired("Authentication required.") from None
 
 
-class AuthenticatedGames:
+class AuthenticatedGames(AuthenticatedGamePort):
     """Private use cases accept a session token, never a caller-supplied owner ID.
 
     Authorization and work share a short transaction. Account and token locks

@@ -1,6 +1,32 @@
 # Changelog
 
-## Unreleased — 0.4.0 release candidate
+## Unreleased — 0.5.0 release candidate
+
+- Define application-owned authenticated game library, session and preference ports, immutable result contracts and operation errors (4A).
+- Retain existing transaction and authorization behavior; no gameplay HTTP routes or schema changes.
+
+- Add authenticated game library use cases, strict definition validation and deterministic latest-version listing (4B).
+- Add explicit host-only, sequentially idempotent classic Bingo initialization and cross-engine acceptance tests; preserve existing version-pinned sessions.
+
+- Add authenticated session use cases with strict ID/revision validation, deterministic listing and explicit bulk-delete selection (4C).
+- Add personal preference replacement validation and session/preference acceptance tests; preserve receipt semantics, safe projections and pinned definitions.
+
+- Add strict Pydantic gameplay request schemas, bounded JSON decoding and explicit secret-free response projections (4D).
+- Reject duplicate JSON keys, malformed identifiers, coercion, extra fields and duplicate bulk targets; preserve domain validation and historical receipt semantics. No gameplay HTTP routes yet.
+
+- Wire 13 authenticated gameplay and preference operations under `/api/v1`; share the browser CSRF/origin guard and bounded streaming JSON reader (4E).
+- Add portable HTTP acceptance tests covering version pinning, gameplay replay, isolation, deletion, preferences and sanitized failures.
+
+- Standardize authentication and gameplay API failures with static machine-readable codes and safe messages (4F).
+- Distinguish revision conflicts, request ID conflicts, confirmed contention and ambiguous service failures; preserve retry and method headers and privacy guarantees.
+
+- Document all 18 versioned API operations with cookie security, CSRF instructions, validated examples, and typed error responses (4G).
+- Add a disposable Swagger smoke guide and OpenAPI contract regression tests; leave runtime routes and security unchanged.
+
+- Add portable HTTP release-gate tests for restart persistence, exact receipt replay, concurrent duplicate and competing draws, password-change revocation and exhausted rounds (4H).
+- Align package and OpenAPI versions at 0.5.0; no new schema or dependencies. Final locked local checks and all three CI jobs remain required before publishing.
+
+## 0.4.0 — 2026-12-06
 
 - Establish server-derived authenticated identity and password hashing contracts (3A).
 - Introduce Argon2id with explicit reviewed current and legacy profiles, random salts, strict PHC parsing and verified legacy rehash (3B).
