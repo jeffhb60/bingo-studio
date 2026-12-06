@@ -37,7 +37,8 @@ class RoundSnapshotData(TypedDict):
     cursor: int
 
 
-def _definition_data(definition: GameDefinition) -> DefinitionData:
+def serialize_definition(definition: GameDefinition) -> DefinitionData:
+    """Return the canonical detached definition data used in versioned snapshots."""
     return {
         "name": definition.name,
         "word": definition.word,
@@ -52,7 +53,7 @@ def serialize_round(state: Round) -> RoundSnapshotData:
     """Return a detached, JSON-compatible internal snapshot, including future calls."""
     return {
         "schema_version": SNAPSHOT_VERSION,
-        "definition": _definition_data(state.definition),
+        "definition": serialize_definition(state.definition),
         "deck": [{"column": call.column, "value": call.value} for call in state.deck.calls],
         "cursor": state.cursor,
     }
@@ -93,7 +94,7 @@ def restore_round(data: object) -> Round:
         raise SnapshotValidationError("Invalid snapshot deck or cursor type.")
     try:
         definition = GameDefinition.from_data(data["definition"])
-        if _definition_data(definition) != data["definition"]:
+        if serialize_definition(definition) != data["definition"]:
             raise SnapshotValidationError("Snapshot definition must be canonical.")
         if len(raw_deck) != definition.total_calls:
             raise SnapshotValidationError("Snapshot deck length does not match definition.")

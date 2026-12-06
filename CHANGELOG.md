@@ -5,7 +5,12 @@
 - Introduce SQLAlchemy persistence models, explicit engine/session factories, and SQLite foreign-key enforcement.
 - Add initial Alembic revision 0001 for seven relational tables and portable constraints.
 - Add SQLite migration and schema integration tests, plus offline PostgreSQL DDL verification.
-- Record schema and transaction decisions in ADR-0002; repository operations and live PostgreSQL verification remain pending.
+- Record schema and transaction decisions in ADR-0002; live PostgreSQL verification remains pending.
+- Verify Phase 2A–2C locally: migration revision 0001, no schema drift, 165 tests passed without warnings, 99% overall coverage, Ruff and mypy passed.
+- Add owner-scoped game definition/version repositories with trusted classic seeding and append-only versions (2D).
+- Add version-pinned sessions, exact round restoration, forward-only revision-checked checkpoints, scoped list and delete operations (2E).
+- Reuse canonical definition encoding between version rows and v1 round snapshots; snapshot format unchanged.
+- Add real migrated SQLite integration tests for repository isolation, restart recovery, rollback and corrupt state rejection. Locked verification of 2D–2E remains pending; full concurrency and idempotency remain in 2G.
 
 ## 0.2.0 — 2026-12-05
 

@@ -54,10 +54,41 @@ Preparation environment (Python 3.13.5, SQLAlchemy 2.0.50, Alembic 1.18.4): 17 n
 - [ ] Record actual local results, commit and push 2A–2C.
 - [ ] Live PostgreSQL migration, repository and concurrency tests (mandatory before final Phase 2 acceptance).
 
+## Increment 2A–2C local verification
+
+- User-reported Windows locked verification: 42 packages resolved, SQLite migration `0001 (head)`, `alembic check` reported no drift, Ruff and mypy passed, 165 tests passed with warnings as errors; 99% overall coverage. Commit `9c4aa82` verified on the feature branch.
+- Live PostgreSQL remains pending; offline DDL is not live validation.
+
+## Increment 2D–2E: definition, session and round repositories
+
+### Contracts
+
+`GameDefinitionRepository(db)` provides `seed_classic()`, `create_private(owner_id, definition)`, `get_version(owner_id, version_id)`, `list_latest(owner_id)` and `append_version(owner_id, definition_id, definition)`. Results are immutable domain-backed `GameVersion` records, not ORM rows. The shared key `classic-bingo` is reserved for trusted bootstrap; repeated sequential seeding returns the existing canonical classic definition. Shared games and private games owned by someone else cannot be edited through this repository. Private edits append a new version and leave existing version IDs and contents untouched. Concurrent version allocation or bootstrap may fail with a unique constraint or database contention error; rollback and retry in a fresh transaction. No public definition deletion is implemented yet.
+
+`GameSessionRepository(db)` provides `create(owner_id, version_id, rng=...)`, `get(owner_id, session_id)`, `list_sessions(owner_id)`, `save_progress(owner_id, session_id, expected_revision, state)` and `delete(owner_id, session_id, expected_revision)`. Creation pins an accessible version and creates round 1 with a system-shuffled deck (deterministic RNG available for tests). Session lists return only metadata. Reads select the session and latest round together, restore canonical snapshot data, and verify the snapshot definition against the pinned immutable version. Invalid or inaccessible data fails closed. The greatest round number is active; earlier rounds remain stored.
+
+Checkpointing is an internal, trusted forward-only storage primitive: the complete deck and definition must remain identical, the cursor cannot rewind, and a change advances the session revision by one. A checkpoint can cover multiple draws, so the revision is a write counter, not the draw count. An unchanged checkpoint is a no-op. An owner-scoped conditional revision update and snapshot write share one caller-controlled transaction. Deletion also requires the current revision; foreign keys cascade to rounds and receipts. These are storage primitives, not the public draw/reset/delete command API. Phase 2G must implement one-call draw semantics, reset, idempotent receipts, handling of concurrent contention on both engines, and exact retry behavior. No caller may submit arbitrary checkpoint state from an untrusted client.
+
+Repositories flush but never commit or rollback. Callers must use short-lived transactions (e.g. `with factory.begin() as db:`), roll back on any failed operation, and report success only after commit. Owner IDs must come from a trusted caller; repository predicates do not authenticate anyone. The shared seed operation is not a user operation. Authentication, disabled account policy, HTTP authorization and response projection are deferred. `StoredSession.state` and stored snapshots contain private future calls: do not log or directly serialize them to clients. Structural validation is not cryptographic tamper detection.
+
+The canonical definition encoder in the existing snapshot module is now exposed as `serialize_definition` so version records and snapshots cannot diverge in encoding. The version-1 snapshot format is unchanged. No database schema, migration, runtime dependency, or application version change is required in this increment.
+
+### Preparation evidence
+
+Python 3.13.5, SQLAlchemy 2.0.50 and Alembic 1.18.4: all 18 new repository integration tests passed. The reconstructed combined deterministic suite passed 181 tests with warnings treated as errors; overall coverage was 99%, with game repository at 100% and session repository at 95%. The uncovered session branches cover conditional writes losing a race or missing the active round; exercise these during 2G–2H. Both existing Hypothesis modules were excluded in this environment because Hypothesis is unavailable. Expected complete locked suite: 183 tests. Ruff, mypy, exact locked installation and live PostgreSQL were not verified here.
+
+### Acceptance checklist
+
+- [ ] Shared classic seed, private creation, append-only versions and owner-scoped list/read/update tested.
+- [ ] Session creation pins an accessible version; cross-owner access, writes and deletion rejected.
+- [ ] Checkpoint validates deck identity, forward progress and expected revision; caller rollback restores both revision and snapshot.
+- [ ] Dispose and reopen a real file-backed database; restore exact future draws after a definition edit.
+- [ ] Malformed, noncanonical and mismatched stored data rejected; latest round selected; session deletion cascades.
+- [ ] Locked local lint, format, typing, full regression suite and warnings-as-errors pass.
+- [ ] Live PostgreSQL and concurrent command/retry tests in 2G–2H remain mandatory.
+
 ## Remaining increments
 
-- 2D: Definition and version repositories, owner-scoped queries, shared default seeding and immutability.
-- 2E: Session and round repositories with validated exact restoration; ownership and pinned-definition checks.
 - 2F: User and preferences repositories; normalization and validation. Authentication is Phase 3.
 - 2G: Atomic draw/reset/delete, revision compare-and-swap, idempotency receipts, rollback and concurrency; no partial successful writes.
 - 2H: Live SQLite and PostgreSQL integration/CI, migrations and regression evidence, documentation, version 0.3.0 and release acceptance.
