@@ -6,7 +6,12 @@
 - Provide a built-in classic 75-number Bingo definition (Phase 1B).
 - Validate and normalize custom legacy-compatible definitions (Phase 1C).
 - Add unit tests for standard ranges, validation, normalization, and identity.
-- Phase 1A–1C acceptance pending local checks and CI; later Phase 1 subphases remain open.
+- Verify Phase 1A–1C locally: 46 tests passed and 99% overall coverage; lint, formatting and typing passed.
+- Add immutable shuffled decks and exact call-pool validation (Phase 1D).
+- Add immutable round transitions, reset and exhaustion behavior (Phase 1E).
+- Derive chronological history, current and previous calls, lifecycle status and progress statistics (Phase 1F).
+- Add deterministic lifecycle, validation and Hypothesis-generated custom-game tests.
+- Phase 1D–1F locked local checks and full Phase 1 CI remain pending.
 
 ## 0.1.0 — 2026-12-05
 
