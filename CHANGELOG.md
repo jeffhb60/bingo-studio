@@ -18,6 +18,10 @@
 - Add internal self-service password change requiring a live token and current credential, with transactional recheck and full revocation.
 - Exercise credential/disable races, competing self-changes, rollback and cross-account revocation isolation. Public authentication transport remains deferred.
 
+- Add token-derived ownership enforcement within the same transaction as private game, session and preference operations (3G).
+- Share transaction-bound gameplay command logic; project safe session views without future draw order.
+- Add cross-account, revoked-token and concurrent logout/disable authorization regression tests.
+
 ## 0.3.0 — 2026-12-06
 
 - Introduce SQLAlchemy persistence models, explicit engine/session factories, and SQLite foreign-key enforcement.

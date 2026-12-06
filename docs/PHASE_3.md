@@ -97,7 +97,46 @@ Python 3.13.5: 25 new integration tests against migrated SQLite files; 373 combi
 - [ ] Run locked lint, formatting, mypy, Alembic check and full warnings-as-errors tests; commit/push.
 - [ ] Run portable lifecycle tests against live PostgreSQL before Phase 3 acceptance.
 
+## Manual acceptance observation — password entry
+
+During 3F manual testing on Windows/PyCharm, the administrator reported an
+intermittent generic invalid username/password/database configuration message
+for an apparently valid, matching password. Disposable `#`-containing input
+passed policy validation, Argon2id hashing, and exact interactive prompt checks;
+other account creations succeeded. The original symptom later stopped without
+an identified change. Root cause is unknown; do not claim it was a terminal
+fault or a special-character restriction. No password or hash from the user was
+collected. If it recurs, use the hidden-prompt stage diagnostic (character count,
+validation/hash/encoded-hash pass/fail and exception type only); do not log or
+request the password. Improve trusted CLI validation messages and add a specific
+regression when reproducible. No policy relaxation or speculative fix in 3G.
+
+## Increment 3G: authenticated ownership enforcement
+
+Remote 3F commit `0b39b81` contains the lifecycle implementation. User reported
+successful account creation after the intermittent issue above; full locked 3F
+verification transcript was not supplied.
+
+- See [ADR-0004](adr/0004-transactional-authorization.md) for the transactional trust boundary and lock ordering. `AuthenticatedGames` takes only a live token and resource-specific arguments, never a client-supplied owner ID. Missing, malformed, expired, revoked, disabled or inconsistent identity raises `AuthenticationRequired`.
+- Derive the account from the token digest, acquire the account write lock and then lock/recheck the matching session and expiry. Execute the private operation in that same transaction. A logout or lifecycle operation that commits first denies access; if the authorized operation acquires both locks first, it may commit before revocation. Expiry is evaluated at authorization. The transaction returns only after commit; known contention is retryable after rollback.
+- All current private game library/version, saved session/create/list/read/draw/reset/delete/clear-selected and preference read/replace operations use the boundary. Cross-owner and absent resources produce the same not-found response; bulk deletion rolls back all selected changes if any target is inaccessible. Shared classic is read-only and may be used to create a private session. No seed, credentials, administrative functions or arbitrary checkpoints exposed.
+- Extract `GameCommandOperations` from `GameCommands`; both callers share existing revision checks and receipt handling. Trusted host APIs remain for internal migration/bootstrap/regression use only. Future HTTP routes must call the authenticated boundary, not accept owner IDs from transport. Safe immutable session projections expose only definition, metadata, history, current/previous, progress and definition-order matrix. No future order or raw snapshot in the projection.
+- No schema, dependency or version changes; migration remains 0002. Locking even for reads and replay is deliberate and requires later load testing. HTTP routes, cookies, CSRF, rate limiting and final live PostgreSQL security acceptance remain pending.
+
+### Preparation evidence
+
+Python 3.13.5: 17 new integration tests against migrated SQLite files. The reconstructed deterministic suite passed 390 tests in 44.78 seconds with warnings as errors; overall coverage 99% (1337 statements, 9 missed; 264 branches, 9 partial). New ownership modules reached 100%; shared command implementation 99%. The tests exercised all private entry points with missing, malformed, unknown, expired and revoked tokens; cross-owner denial; shared read-only game; safe views; atomic mixed-owner bulk deletion; expiry after token lock; both concurrent logout/gameplay orderings and disable-first denial. A disposable migration check detected no schema drift. Expected full locked suite: 392. Two existing Hypothesis modules were excluded because Hypothesis is unavailable here. Exact locked dependencies, Ruff, mypy and live PostgreSQL remain unverified; the portable integration tests are included in the existing PostgreSQL CI job.
+
+### Acceptance checklist
+
+- [ ] Every private operation requires a live token; invalid or revoked identities fail closed.
+- [ ] Cross-user library, version, session and preference isolation tested; shared classic cannot be changed.
+- [ ] Draw/replay/reset/delete preserve revision and transaction semantics; mixed-owner bulk deletion rolls back.
+- [ ] Concurrent logout/disable and gameplay tested; safe projections omit the shuffled deck.
+- [ ] Locked lint, formatting, mypy, Alembic check and full warnings-as-errors tests pass; commit/push.
+- [ ] Live PostgreSQL verification and HTTP security gates before Phase 3 release.
+
 ## Remaining increments
-- 3G: authenticated owner enforcement and cross-user isolation tests.
+
 - 3H: CSRF, cookies, rate limiting, input/resource bounds and security failure handling.
 - 3I: final cross-engine tests, review, version bump and release acceptance.
