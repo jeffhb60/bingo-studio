@@ -17,9 +17,9 @@ from bingo_studio.infrastructure.auth.login import SESSION_LIFETIME_US
 from bingo_studio.web.auth_security import (
     AttemptLimiter,
     AuthHttpSettings,
-    CsrfProtection,
     valid_nonce,
 )
+from bingo_studio.web.browser_security import BrowserSecurity, read_json_body
 
 MAX_BODY_BYTES = 4096
 AUTH_PREFIX = "/api/v1/auth"
@@ -49,23 +49,7 @@ def _unique_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
 
 
 async def _body(request: Request, names: tuple[str, ...]) -> dict[str, str]:
-    media = request.headers.get("content-type", "").split(";", 1)[0].strip().lower()
-    if (
-        media != "application/json"
-        or request.headers.get("content-encoding", "identity") != "identity"
-    ):
-        raise HTTPException(415, "Use uncompressed application/json.")
-    size = request.headers.get("content-length")
-    if size is not None:
-        if not size.isascii() or not size.isdecimal() or len(size) > 10:
-            raise _invalid()
-        if int(size) > MAX_BODY_BYTES:
-            raise HTTPException(413, "Request too large.")
-    body = bytearray()
-    async for chunk in request.stream():
-        if len(body) + len(chunk) > MAX_BODY_BYTES:
-            raise HTTPException(413, "Request too large.")
-        body.extend(chunk)
+    body = await read_json_body(request, MAX_BODY_BYTES)
     try:
         data = json.loads(body.decode("utf-8"), object_pairs_hook=_unique_object)
     except (ValueError, RecursionError):
@@ -116,33 +100,20 @@ def _docs(*fields: str) -> dict[str, Any]:
     }
 
 
-def auth_router(settings: AuthHttpSettings, limiter: AttemptLimiter) -> APIRouter:
+def auth_router(
+    settings: AuthHttpSettings, limiter: AttemptLimiter, security: BrowserSecurity
+) -> APIRouter:
     router = APIRouter(prefix=AUTH_PREFIX, tags=["authentication"])
-    csrf = CsrfProtection()
+    csrf = security.csrf
 
     def service(request: Request) -> LoginService:
         # App lifespan wires the trusted service, not client data.
         login: LoginService = request.app.state.login_service
         return login
 
-    def token(request: Request) -> str | None:
-        return request.cookies.get(settings.session_cookie)
-
-    def check_target(request: Request) -> None:
-        # Do not derive trust from Host or forwarded headers. Proxy topology is deferred.
-        hosts = request.headers.getlist("host")
-        if len(hosts) != 1 or f"{request.url.scheme}://{hosts[0]}" != settings.origin:
-            raise HTTPException(403, "Request origin denied.")
-
-    def guard(request: Request) -> None:
-        check_target(request)
-        proofs = request.headers.getlist("x-csrf-token")
-        if (
-            request.headers.getlist("origin") != [settings.origin]
-            or len(proofs) != 1
-            or not csrf.verify(request.cookies.get(settings.csrf_cookie), token(request), proofs[0])
-        ):
-            raise HTTPException(403, "CSRF validation failed.")
+    token = security.token
+    check_target = security.check_target
+    guard = security.guard
 
     def cookie(response: Response, name: str, value: str) -> None:
         response.set_cookie(

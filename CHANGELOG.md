@@ -14,6 +14,9 @@
 - Add strict Pydantic gameplay request schemas, bounded JSON decoding and explicit secret-free response projections (4D).
 - Reject duplicate JSON keys, malformed identifiers, coercion, extra fields and duplicate bulk targets; preserve domain validation and historical receipt semantics. No gameplay HTTP routes yet.
 
+- Wire 13 authenticated gameplay and preference operations under `/api/v1`; share the browser CSRF/origin guard and bounded streaming JSON reader (4E).
+- Add portable HTTP acceptance tests covering version pinning, gameplay replay, isolation, deletion, preferences and sanitized failures.
+
 ## 0.4.0 — 2026-12-06
 
 - Establish server-derived authenticated identity and password hashing contracts (3A).

@@ -109,3 +109,39 @@ Baseline: remote Phase 4C commit `7b7b00bf3afebeac5c05d059d679e2b7e03ec8cadaa06a
 ### Preparation evidence
 
 Python 3.13.5 and Pydantic 2.13.5 (remote lock specifies 2.14.4): 63 new unit tests passed in 0.15 seconds with warnings treated as errors. Reconstructed deterministic regression: 562 passed in 76.41 seconds, 99% overall branch-enabled coverage (1926 statements, 14 missed; 358 branches, 12 partial); schema module 100% (179 statements, 14 branches). Expected full locked suite: 564 tests. Disposable SQLite upgrade/current/check succeeded at revision 0002 without schema drift. Two existing Hypothesis modules were excluded because Hypothesis is unavailable. Ruff, strict mypy, exact locked dependencies and live PostgreSQL remain unverified for this increment. Baseline is reconstructed from earlier packages, not a fresh Git checkout; remote Phase 4C contracts and document context were reviewed. Run all checks on the actual branch before committing.
+
+## Increment 4E: versioned gameplay HTTP routes
+
+Baseline: remote Phase 4D commit `1fa47a7f97e3560037dd69578a8a8ab7d0b17bca8295e9a08ece9385ed430123`. User reports completing 4D; no locked verification transcript supplied.
+
+- The factory wires authentication and `AuthenticatedGames` to the same session factory during lifespan and disposes its engine on shutdown. Optional injected services/ports are trusted composition/test seams, not request arguments; when only one is injected the other uses the configured database. No automatic migration or seed at startup. Routes instantiate the existing library, session and preference services and project explicit 4D response models. Database calls run on worker threads; no owner UUID or raw snapshot enters a response. There is no separate authentication transaction or automatic command retry.
+- `BrowserSecurity` is shared by auth and gameplay routers within an app instance. Exact target scheme/Host for every operation, exact Origin and single session-bound signed CSRF header for every unsafe operation. Use the existing `/api/v1/auth/csrf` endpoint; refresh the proof after login/logout/password change. No CORS or forwarded-header trust added. Private API responses carry no-store and nosniff headers. `read_json_body` bounds the actual streamed bytes before decoding, rejects non-JSON/compressed input, duplicate content headers and invalid/mismatched lengths; 4096-byte auth and 256 KiB gameplay caps remain separate. The network/proxy must still enforce header, connection, time and total concurrency bounds before deployment.
+- Routes under `/api/v1`: GET/POST `/games`; GET `/games/versions/{version_id}`; POST `/games/{definition_id}/versions`; GET/POST `/sessions`; GET/DELETE `/sessions/{session_id}`; POST `/sessions/{session_id}/draw` and `/reset`; POST `/sessions/clear-selected`; GET/PUT `/preferences`. Create and revise return 201; individual delete returns empty 204 and requires the expected revision in a JSON body; other successes return 200. Bulk delete accepts only the explicit target list. Lists are unpaginated in this development increment. Canonical path UUID validation, strict JSON parsing and application validation are required before executing the service; malformed requests can be rejected before authentication. Unknown/foreign resources are indistinguishable.
+- Draw/reset return the committed historical receipt projection, including exact replay after later draws/reset; clients explicitly GET current state for matrix/history. Client chooses request UUID and expected revision. Never refresh either implicitly on retry. Create/revise/delete do not provide request-ID replay; ambiguous failures need reconciliation. Initial sanitized HTTPException mappings: malformed inputs 400, missing/revoked session 401, origin/CSRF 403, absent/foreign resource 404, stale revision/request mismatch 409, large body 413, unsupported media 415, known contention/unexpected failure 503. Final common error envelope and detailed semantics are 4F. No exception text or request body is reflected. Request bodies are manually decoded to avoid automatic input reflection or unbounded buffering. Basic OpenAPI request schemas inline nonrecursive Pydantic definitions; full examples/security documentation remain 4G.
+- No new dependency, migration or version change. The app remains a local development pre-release. API performance, rate limiting beyond password operations, pagination, production deployment, real browser testing and operational monitoring remain outstanding.
+
+### Disposable local Swagger smoke test
+
+Use an existing disposable account or create one using the hidden-password CLI. Verify the database URL first. In PowerShell:
+
+```powershell
+uv run --locked alembic upgrade head
+uv run --locked python -m bingo_studio.cli.games seed-classic
+$env:BINGO_AUTH_ORIGIN = "http://127.0.0.1:8000"
+$env:BINGO_AUTH_ALLOW_INSECURE_LOOPBACK = "1"
+uv run --locked uvicorn bingo_studio.main:create_app --factory --host 127.0.0.1 --port 8000 --no-proxy-headers
+```
+
+Open `http://127.0.0.1:8000/docs`. Obtain a CSRF token using GET `/api/v1/auth/csrf`, then POST `/api/v1/auth/login` using the header and disposable credentials. Obtain a fresh CSRF token after login. GET `/api/v1/games`, copy the shared classic `version_id`, POST `/api/v1/sessions` with `{"version_id":"<UUID>"}` and the fresh CSRF proof. Copy `summary.session_id` and `summary.revision` from the 201 response. For draw/reset, send a canonical UUID request ID (PowerShell `[guid]::NewGuid().ToString()`) and the expected revision in JSON; include the same current CSRF proof. GET `/api/v1/sessions/{session_id}` to inspect history and matrix. Use a new request ID and the current revision for each new command, or replay exactly the same payload to test idempotency. GET `/api/v1/sessions` lists your saved sessions. Logout with the current proof and `{}`. Swagger sends same-origin requests; if the browser omits Origin, use a same-origin client explicitly supplying it. Do not use real credentials or expose this insecure local mode. Stop the server and remove both environment variables after testing.
+
+### Acceptance gate for 4E
+
+- [ ] All 13 gameplay/preference operations reachable through HTTP, with strict inputs and public projections.
+- [ ] Shared CSRF/origin/cookie guard, body streaming caps, revocation and cross-owner isolation verified; no separate authorization or retry transaction.
+- [ ] Draw/reset receipt replay, conflict, resume, atomic selected deletion and preferences tested with real migrated database.
+- [ ] Run locked lint (after formatting), format check, strict mypy, Alembic current/check and complete warnings-as-errors suite; commit and push.
+- [ ] Repeat portable tests against live PostgreSQL in Phase 4 PR CI; complete shared error handling and OpenAPI review in 4F–4G.
+
+### Preparation evidence
+
+Python 3.13.5, FastAPI 0.128.2 and Pydantic 2.13.5, reconstructed baseline: five new tests (four portable database HTTP integration and one OpenAPI test) passed. Targeted run including existing HTTP auth and Phase 3 acceptance: 33 passed in 20.73 s. Reconstructed deterministic regression: 567 passed in 84.99 s with warnings treated as errors; overall branch-enabled coverage 99% (2090 statements, 19 missed; 370 branches, 15 partial), gameplay routes 97%, shared browser security 90%. Expected full locked suite: 569. Disposable SQLite upgrade/current/check passed at 0002 with no schema drift. Two existing Hypothesis modules were excluded because Hypothesis is unavailable. Ruff, strict mypy, exact lock, live PostgreSQL and actual Swagger browser smoke test remain unverified here. Run the full locked checks on the actual branch. Minor whitespace/test assertion layout cleanup followed the full run; targeted tests repeated against packaged files.
