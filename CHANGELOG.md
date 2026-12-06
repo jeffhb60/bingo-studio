@@ -6,7 +6,10 @@
 - Introduce Argon2id with explicit reviewed current and legacy profiles, random salts, strict PHC parsing and verified legacy rehash (3B).
 - Require 15–128 characters for new passwords; preserve exact UTF-8 input and bound verification work.
 - Strengthen credential repository validation; replace placeholder test hashes with genuine test-only hashes.
-- Add real cryptographic and cross-engine credential integration tests. Login, session revocation and ownership enforcement remain pending.
+- Add real cryptographic and cross-engine credential integration tests; local 3A–3B suite passed 308 tests.
+- Add committed credential login, generic denial, dummy verification and conditional legacy-hash upgrades (3C).
+- Add digest-only opaque login sessions, absolute expiry, logout and cleanup; migration 0002 preserves existing account/game data (3D).
+- Add migration, restart, stale-credential and rollback integration tests. HTTP transport, account-wide revocation, CSRF and ownership enforcement remain pending.
 
 ## 0.3.0 — 2026-12-06
 

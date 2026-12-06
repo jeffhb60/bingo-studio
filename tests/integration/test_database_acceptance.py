@@ -13,7 +13,7 @@ def test_acceptance_backend_and_isolation(isolated_database):
     assert set(inspect(engine).get_table_names()) == set(Base.metadata.tables) | {"alembic_version"}
     with engine.connect() as connection:
         assert connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == (
-            "0001"
+            "0002"
         )
         if os.environ.get("BINGO_TEST_POSTGRES_URL") is not None:
             assert engine.dialect.name == "postgresql"

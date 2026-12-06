@@ -138,3 +138,18 @@ class CommandReceiptRow(Base):
     payload_digest: Mapped[str] = mapped_column(String(64))
     outcome: Mapped[dict[str, Any]] = mapped_column(JSON(none_as_null=True), deferred=True)
     created_at_us: Mapped[int] = mapped_column(BigInteger)
+
+
+class LoginSessionRow(Base):
+    __tablename__ = "login_sessions"
+    __table_args__ = (
+        CheckConstraint("length(token_digest) = 64", name="ck_login_digest_length"),
+        CheckConstraint("expires_at_us > created_at_us", name="ck_login_expiry"),
+        Index("ix_login_sessions_user", "user_id"),
+        Index("ix_login_sessions_expiry", "expires_at_us"),
+    )
+
+    token_digest: Mapped[str] = mapped_column(String(64), primary_key=True)
+    user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    created_at_us: Mapped[int] = mapped_column(BigInteger)
+    expires_at_us: Mapped[int] = mapped_column(BigInteger)

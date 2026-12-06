@@ -24,3 +24,7 @@ Phase 2 stores account records and credentials but does not authenticate users. 
 ## Consequences
 
 The new profile is intentionally more memory-intensive. The hash parser permits only two known profiles, so future parameter changes must explicitly add a migration/compatibility policy. Correct legacy credentials can be upgraded, even when below the new provisioning minimum; this does not make a weak password stronger. Hashing is isolated from the pure domain and HTTP layer. Full authentication, account lifecycle concurrency, and denial-of-service protections remain required before deployment.
+
+## 3C–3D extension: session issuance
+
+Use 32-byte random opaque tokens and SHA-256 digests in the database, 12-hour absolute expiry, per-request enabled-account checks, idempotent single-session deletion, and explicit expired-session cleanup. Verify credentials outside the write transaction; then conditionally update the verified account row before session insertion. The account-first write lock is a deliberate portable concurrency policy; password/disable operations must follow it in 3F and revoke all sessions atomically. The low-level flag-only account update does not yet provide that guarantee. Login remains a server-side contract until transport protections are implemented. Dummy verification mitigates but does not eliminate timing variation. No public endpoints or production-readiness claims.
