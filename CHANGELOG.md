@@ -8,6 +8,9 @@
 - Add authenticated game library use cases, strict definition validation and deterministic latest-version listing (4B).
 - Add explicit host-only, sequentially idempotent classic Bingo initialization and cross-engine acceptance tests; preserve existing version-pinned sessions.
 
+- Add authenticated session use cases with strict ID/revision validation, deterministic listing and explicit bulk-delete selection (4C).
+- Add personal preference replacement validation and session/preference acceptance tests; preserve receipt semantics, safe projections and pinned definitions.
+
 ## 0.4.0 — 2026-12-06
 
 - Establish server-derived authenticated identity and password hashing contracts (3A).
