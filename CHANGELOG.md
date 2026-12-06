@@ -20,6 +20,9 @@
 - Standardize authentication and gameplay API failures with static machine-readable codes and safe messages (4F).
 - Distinguish revision conflicts, request ID conflicts, confirmed contention and ambiguous service failures; preserve retry and method headers and privacy guarantees.
 
+- Document all 18 versioned API operations with cookie security, CSRF instructions, validated examples, and typed error responses (4G).
+- Add a disposable Swagger smoke guide and OpenAPI contract regression tests; leave runtime routes and security unchanged.
+
 ## 0.4.0 — 2026-12-06
 
 - Establish server-derived authenticated identity and password hashing contracts (3A).

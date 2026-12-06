@@ -14,6 +14,7 @@ from bingo_studio.infrastructure.db.connection import (
     create_session_factory,
     database_url,
 )
+from bingo_studio.web.api_documentation import install_api_documentation
 from bingo_studio.web.api_errors import (
     ErrorCode,
     error_response,
@@ -82,4 +83,5 @@ def create_app(
     def health() -> dict[str, str]:
         return {"status": "ok"}
 
+    install_api_documentation(application, config)
     return application
