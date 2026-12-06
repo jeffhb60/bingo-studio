@@ -21,6 +21,9 @@
 - Add token-derived ownership enforcement within the same transaction as private game, session and preference operations (3G).
 - Share transaction-bound gameplay command logic; project safe session views without future draw order.
 - Add cross-account, revoked-token and concurrent logout/disable authorization regression tests.
+- Add versioned HTTP authentication endpoints, cookie security, exact-origin and session-bound signed CSRF validation (3H).
+- Bound JSON authentication requests and per-process password attempts/concurrency; sanitize authentication failures and add HTTP integration tests.
+- Require explicit loopback-only HTTP development mode; production transport, distributed rate limits and final cross-engine acceptance remain outstanding.
 
 ## 0.3.0 — 2026-12-06
 

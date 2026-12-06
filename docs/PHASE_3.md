@@ -136,7 +136,45 @@ Python 3.13.5: 17 new integration tests against migrated SQLite files. The recon
 - [ ] Locked lint, formatting, mypy, Alembic check and full warnings-as-errors tests pass; commit/push.
 - [ ] Live PostgreSQL verification and HTTP security gates before Phase 3 release.
 
+## Increment 3G local verification
+
+Remote commit `506196b` contains 3G. The user reported passing tests and committing; no full local transcript was supplied. The full 3H regression includes the ownership tests.
+
+## Increment 3H: HTTP authentication security
+
+- `create_app()` now wires `AuthenticationService` in application lifespan and disposes the engine on shutdown; no migrations or connections at import time. `/health` remains liveness-only. Authentication routes under `/api/v1/auth`: `GET /csrf`, `POST /login`, `GET /me`, `POST /logout`, and `POST /password`. Only identity metadata or status is returned, never the login grant or password/hash. Existing account administration remains host-only. Gameplay HTTP routes are not added until Phase 4.
+- Auth requests must target the configured exact scheme and Host (`BINGO_AUTH_ORIGIN`, default `https://127.0.0.1:8000`). Every unsafe auth request also requires the exact Origin header and signed `X-CSRF-Token`. `GET /csrf` issues a random HttpOnly nonce cookie and returns an HMAC token bound to the nonce and current login cookie (or anonymous state). The browser must obtain a new token after login/logout/password change; previous tokens cannot authorize the new session. Do not expose CSRF responses through CORS or place secrets in URLs. This GET may issue a nonce but does not change account or gameplay state. No cross-origin support. The ephemeral per-process signing key invalidates CSRF proofs across application restarts; refresh the proof, not the login session.
+- Login cookie `__Host-bingo_session` is Secure, HttpOnly, SameSite=Strict, Path=/, no Domain, Max-Age=43200; server expiry remains authoritative. The CSRF cookie uses corresponding attributes. Login creates a fresh random session, not a client-chosen token. Independent prior sessions remain valid until expiry/revocation. Logout deletes the supplied session; password change invokes the existing atomic revocation service. Cookies are cleared only after successful service completion. A failed or ambiguous backend operation returns generic 503, not success; no raw exception text or secrets in responses. No-store and nosniff headers on auth responses. Application-level request logging/diagnostics must not log credentials, cookies, CSRF headers or request bodies.
+- HTTPS is the default; only explicit `BINGO_AUTH_ALLOW_INSECURE_LOOPBACK=1` with an HTTP loopback origin permits separately named insecure development cookies. Bind Uvicorn to loopback, use `--no-proxy-headers`, and use only disposable local accounts while testing. Do not run this configuration on a network interface. Do not trust caller-supplied forwarding headers. Production proxy configuration, HTTPS, HSTS, local/self-hosted or disabled API docs, and external request/header/time limits remain Phase 7–8 responsibilities.
+- Auth mutations accept only uncompressed application/json, 4096 bytes maximum (both declared and streamed length checked), exact field sets and string values, duplicate JSON keys rejected, UTF-8 input, bounded username/password lengths. Invalid inputs and policy violations return generic 400; wrong media/encoding 415; oversized body 413; invalid credentials/session 401; origin/CSRF 403. No validation echo or user-supplied owner IDs. Login and password change rate limits run before password work: global 60 admitted requests per process per fixed 60-second window, 10 per peer IP, 5 per canonical login username (invalid usernames share one bucket) or password-change token digest. Attempts count even when valid; no permanent lockout. Two concurrent password operations maximum, nonblocking rejection; 429 includes Retry-After. Map size is bounded by global admissions. Limits use monotonic time, not client-supplied timestamps. They are intentionally simple, process-local, reset on restart, and allow bursts at window boundaries. The auth service also rejects malformed inputs directly. A distributed limiter, network-level protection, trusted proxy/IP configuration, abuse monitoring, and resource/load measurements are required before production; this limiter does not prevent all denial of service. Phase 4 must reuse the same cookie/origin/CSRF boundary for unsafe gameplay routes and continue using `AuthenticatedGames` for transactional ownership checks.
+- No new dependency, schema or package version changes. Migration remains 0002. No public signup, password-in-URL, API bearer token, automatic session renewal, or deployment readiness claim. The earlier intermittent CLI password issue remains noted; successful special-character login and password change are exercised by the new tests, but the original cause is unresolved.
+
+### Local browser smoke test
+
+Use a disposable local development account only. In PowerShell, from the repo root:
+
+```powershell
+$env:BINGO_AUTH_ORIGIN = "http://127.0.0.1:8000"
+$env:BINGO_AUTH_ALLOW_INSECURE_LOOPBACK = "1"
+uv run --locked alembic upgrade head
+uv run --locked uvicorn bingo_studio.main:create_app --factory --host 127.0.0.1 --port 8000 --no-proxy-headers
+```
+
+Open `http://127.0.0.1:8000/docs` (not localhost unless the configured origin is changed). Execute `GET /api/v1/auth/csrf`; copy the returned `csrf_token` into the `X-CSRF-Token` header field for `POST /api/v1/auth/login`, with JSON username and password. The browser handles cookies. Execute `GET /api/v1/auth/me`; after login, obtain a fresh CSRF token before executing `POST /api/v1/auth/logout` with `{}`. A same-origin browser supplies Origin automatically; if not, use a same-origin client that sends the header. The interactive docs are development tools, not a production login UI; do not expose them or enter real credentials. Stop the server and remove the two temporary environment variables after testing. Passwords must never be included in shell arguments, logs or screenshots.
+
+### Preparation evidence
+
+Python 3.13.5: 34 new tests passed using the actual application, migrated SQLite and real Argon2id (HTTP TestClient plus deterministic unit tests for the limiter and CSRF). The reconstructed deterministic suite passed 424 tests in 58.02 seconds with warnings treated as errors, 99% overall measured coverage (1590 statements, 13 missed; 320 branches, 11 partial). HTTP routes 97%, security policy and composition root 100%. A disposable database upgrade to head and Alembic metadata check passed without schema drift. Expected locked suite: 426 tests. Two existing Hypothesis modules were excluded because Hypothesis was unavailable. Exact locked dependency versions (including HTTPX2), Ruff, mypy, actual browser smoke testing and live PostgreSQL remain unverified for 3H. The portable HTTP integration tests are included in the existing PostgreSQL CI job. The previous 3G local pass is user-reported; no transcript was supplied. The coverage result is not evidence of comprehensive security or production readiness.
+
+### Acceptance checklist
+
+- [ ] Real HTTP login, identity, password change, logout, session expiry and cookie properties reviewed; no secret JSON responses.
+- [ ] Missing, mismatched and stale CSRF/Origin checks reject unsafe requests; old token fails after rotation.
+- [ ] Rate limits, concurrent password work limit, strict JSON/body bound and sanitized failures tested.
+- [ ] Loopback-only insecure development mode explicitly enabled; verify Swagger local smoke test and clear temporary configuration.
+- [ ] Locked lint, formatting, mypy, Alembic check, full warnings-as-errors suite, commit and push.
+- [ ] Live PostgreSQL, security review and final Phase 3 acceptance before v0.4.0.
+
 ## Remaining increments
 
-- 3H: CSRF, cookies, rate limiting, input/resource bounds and security failure handling.
 - 3I: final cross-engine tests, review, version bump and release acceptance.

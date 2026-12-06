@@ -2,7 +2,7 @@
 
 A customizable, multi-user Bingo caller built with Python and FastAPI. The target is reliable game calling, persistent game sessions, private custom game libraries, and a responsive web interface.
 
-**Status:** Phase 3 authentication development, following the v0.3.0 pre-release. The Bingo engine and relational persistence are implemented and verified on SQLite and PostgreSQL 17. Identity, password hashing, internal login sessions, host-only account administration, atomic account-wide revocation and transactional ownership enforcement are implemented; HTTP authentication, CSRF and the browser caller are not yet implemented. Local development only; do not deploy publicly.
+**Status:** Phase 3 authentication development, following the v0.3.0 pre-release. Core engine and persistence are verified on SQLite and PostgreSQL 17. Cookie-based authentication endpoints, account lifecycle and transactional ownership are implemented; Phase 3 acceptance is pending. Gameplay API and browser caller remain future work. Local development only; do not deploy publicly.
 
 ## Local development
 
@@ -36,6 +36,10 @@ uv run --locked python -m bingo_studio.cli.accounts enable alice
 ```
 
 Creation and password reset require a hidden password prompt and confirmation (15–128 characters). Never put passwords on the command line or in shell scripts. Verify `BINGO_DATABASE_URL` targets the intended database before creating an account. Listing displays only username, status and UUID. Host access is the administrative trust boundary; there is no public sign-up. Password resets and every explicit enable/disable command revoke all login sessions for the target account. Reset does not enable a disabled account. HTTP login is not exposed yet.
+
+## Authentication development
+
+The authentication endpoints are available under `/api/v1/auth` with interactive documentation at `/docs`. The default authentication configuration expects HTTPS. For an explicit local-only HTTP smoke test, follow [Phase 3](docs/PHASE_3.md#local-browser-smoke-test), including the configured origin, `--no-proxy-headers` and loopback binding. Use disposable development credentials; do not expose the interactive docs or insecure cookies publicly. Account creation remains host-only via `uv run --locked python -m bingo_studio.cli.accounts create USERNAME`.
 
 ## Verification
 
