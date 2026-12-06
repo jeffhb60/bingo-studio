@@ -116,7 +116,36 @@ Python 3.13.5: 50 new tests passed, and 231 combined deterministic tests passed 
 - [ ] Locked lint, format, typing, migration check and full warnings-as-errors suite pass; commit and push.
 - [ ] Live PostgreSQL integration and concurrent transaction tests before final acceptance.
 
-## Remaining increments
+## Increment 2F remote verification
 
-- 2G: Atomic draw/reset/delete, revision compare-and-swap, idempotency receipts, rollback and concurrency; no partial successful writes.
+The Phase 2 feature branch at `0632c19` contains the user and preference repository implementation. The user indicated readiness to proceed. The full local 2F verification transcript was not supplied; do not record an unobserved local pass. The reconstructed 2G regression run includes the 50 tests introduced in 2F.
+
+## Increment 2G: transactional gameplay commands
+
+`GameCommands(factory)` is an infrastructure command boundary owning a fresh SQLAlchemy transaction for each operation. It returns only after successful commit. The older repository methods remain trusted storage primitives, not endpoints; do not expose arbitrary checkpoints to untrusted clients. Authentication, disabled-account enforcement and HTTP mapping remain later phases.
+
+- `draw(owner_id, session_id, expected_revision, request_id)` draws exactly one call, atomically checkpoints it and advances revision once. An exhausted draw records a no-op receipt without advancing revision. A fresh request with stale revision is rejected.
+- `reset(owner_id, session_id, expected_revision, request_id)` pins the same definition, generates a fresh deck, appends the next historical round and advances revision exactly once. Existing rounds remain unchanged. An optional RNG is a trusted deterministic testing seam, not a public request input.
+- Draw and reset begin with an owner-scoped no-op revision UPDATE, before any SELECT. PostgreSQL uses a row write lock; SQLite serializes writers. This establishes a common lock order for commands and avoids read-to-write upgrades in SQLite. It is an intentional portability tradeoff: even receipt replays acquire a write lock; benchmark contention before production. Both revision checks and the session/round writes are in the same transaction. Normal PostgreSQL READ COMMITTED is assumed; other isolation levels may return retryable serialization conflicts.
+- After locking, look up `(session_id, actor_id, request_id)`. A matching command and expected revision replays the original committed `CommandOutcome`, even after later draws or reset. A reused ID with another payload raises `RequestConflict`. The canonical SHA-256 digest covers a versioned command name and expected revision, with actor, session and request identity in the receipt key. A fresh request checks revision only after the receipt lookup. Receipts contain only the newly called value (if any), historical round ID/number, revision and counts; no shuffled deck, snapshot or future call. Unknown or structurally inconsistent receipt data fails closed. Structural checks do not authenticate stored data or protect against arbitrary valid-looking database tampering.
+- `delete(owner_id, session_id, expected_revision)` and `clear_selected(owner_id, expected_revisions)` acquire the same owner-scoped locks and require matching revisions. Bulk deletion takes an explicitly confirmed set of IDs and revisions, locks in UUID order, and commits all or none. Newly created/unselected sessions remain untouched. A missing or inaccessible ID yields `RecordNotFound`; the application must define confirmation and repeated-delete HTTP semantics. Deletion cascades to rounds and receipts; draw/reset replay is available only while the session exists. No tombstone or durable delete receipt is introduced. IDs are not reused.
+- SQLAlchemy transaction failures roll back the entire operation, including any snapshot/round, revision and receipt writes. Known SQLite BUSY/LOCKED and PostgreSQL SQLSTATE 40001/40P01 errors become `ConcurrentWriteConflict`, allowing a fresh caller retry with the same ID/payload. No blind automatic retry, no swallowing other DB errors; ambiguous network/commit outcomes must be reconciled using the original request ID. No latency guarantee is made. Signed 64-bit revision bounds are validated and successful advancement cannot overflow.
+- No new dependencies, schema, migrations or application version change. This increment adds command behavior but does not provide authentication, public service ports or API contracts. Phase 4 must project safe response data and distinguish stale revision, reused ID, contention and missing records.
+
+### Preparation evidence
+
+Reconstructed packages through Phase 2F plus 2G, Python 3.13.5: 35 new integration tests passed against actual migrated SQLite files, including simultaneous independent transactions, receipt replay after later draws/reset, duplicate reset, draw/reset and draw/delete races, stale/foreign requests, database-trigger-rejected receipt insertion, simulated precommit failure, actual SQLite busy contention and retry, and atomic selected-session deletion. Combined deterministic suite: 266 passed, 99% measured coverage (game commands 98%) with warnings treated as errors. The two existing Hypothesis modules were not executed because Hypothesis is unavailable in preparation. Expected full suite: 268. Ruff, mypy, exact locked dependencies and live PostgreSQL were not verified here.
+
+### Acceptance checklist
+
+- [ ] One draw per successful command; stale revision and mismatched request reuse fail closed.
+- [ ] Original outcome replay is identical, including reset and exhausted draw; no future order in receipt.
+- [ ] Independent concurrent same-revision draws permit exactly one mutation; same request replays one result.
+- [ ] Reset/history, draw-delete/reset races, owner scope and atomic selected-session deletion tested.
+- [ ] Injected and database-enforced failures roll back revision, round and receipt; real SQLite contention is retryable.
+- [ ] Locked lint, format, typing, Alembic check and full warnings-as-errors suite pass locally; commit and push.
+- [ ] Repeat applicable repository, migration and concurrency tests against live PostgreSQL before Phase 2 acceptance.
+
+## Remaining increment
+
 - 2H: Live SQLite and PostgreSQL integration/CI, migrations and regression evidence, documentation, version 0.3.0 and release acceptance.

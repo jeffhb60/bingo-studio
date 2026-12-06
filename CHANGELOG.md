@@ -15,6 +15,10 @@
 - Add normalized account identities, trusted user storage, atomic default preferences and enabled flag updates (2F).
 - Preserve legacy preference defaults, accents and validation; add owner-scoped preference reads and replacements.
 - Add account/preference integration and validation tests; authentication and password hashing remain deferred to Phase 3. Locked 2F verification remains pending.
+- Add transaction-owning draw/reset commands with owner-scoped locking, revision checks and versioned replay receipts.
+- Preserve historical rounds on reset; add atomic revision-checked deletion of explicitly selected sessions.
+- Translate known database contention into retryable conflicts; roll back command state and receipts together on failure.
+- Add SQLite concurrency, replay, rollback, privacy and revision-limit integration tests (Phase 2G). Live PostgreSQL and locked acceptance remain pending.
 
 ## 0.2.0 — 2026-12-05
 
