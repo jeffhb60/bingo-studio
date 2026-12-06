@@ -6,7 +6,7 @@ import secrets
 from collections.abc import Callable
 from typing import Any
 
-from fastapi import APIRouter, HTTPException, Request, Response
+from fastapi import APIRouter, Request, Response
 from starlette.concurrency import run_in_threadpool
 
 from bingo_studio.application.auth_contracts import AuthenticatedIdentity
@@ -14,6 +14,7 @@ from bingo_studio.application.login_contracts import LoginService
 from bingo_studio.domain.accounts import normalize_username
 from bingo_studio.domain.password_policy import encode_candidate, validate_new_password
 from bingo_studio.infrastructure.auth.login import SESSION_LIFETIME_US
+from bingo_studio.web.api_errors import ApiError, ErrorCode
 from bingo_studio.web.auth_security import (
     AttemptLimiter,
     AuthHttpSettings,
@@ -25,18 +26,16 @@ MAX_BODY_BYTES = 4096
 AUTH_PREFIX = "/api/v1/auth"
 
 
-def _denied() -> HTTPException:
-    return HTTPException(401, "Invalid credentials or session.")
+def _denied() -> ApiError:
+    return ApiError(ErrorCode.AUTHENTICATION_REQUIRED)
 
 
-def _invalid() -> HTTPException:
-    return HTTPException(400, "Invalid request.")
+def _invalid() -> ApiError:
+    return ApiError(ErrorCode.INVALID_REQUEST)
 
 
-def _limited(seconds: int = 60) -> HTTPException:
-    return HTTPException(
-        429, "Too many attempts. Try again later.", headers={"Retry-After": str(seconds)}
-    )
+def _limited(seconds: int = 60) -> ApiError:
+    return ApiError(ErrorCode.RATE_LIMITED, retry_after=seconds)
 
 
 def _unique_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
@@ -70,7 +69,7 @@ def _safe_call[T](operation: Callable[[], T]) -> T:
     try:
         return operation()
     except Exception:
-        raise HTTPException(503, "Authentication service unavailable.") from None
+        raise ApiError(ErrorCode.SERVICE_UNAVAILABLE) from None
 
 
 def _docs(*fields: str) -> dict[str, Any]:

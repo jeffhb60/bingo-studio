@@ -145,3 +145,45 @@ Open `http://127.0.0.1:8000/docs`. Obtain a CSRF token using GET `/api/v1/auth/c
 ### Preparation evidence
 
 Python 3.13.5, FastAPI 0.128.2 and Pydantic 2.13.5, reconstructed baseline: five new tests (four portable database HTTP integration and one OpenAPI test) passed. Targeted run including existing HTTP auth and Phase 3 acceptance: 33 passed in 20.73 s. Reconstructed deterministic regression: 567 passed in 84.99 s with warnings treated as errors; overall branch-enabled coverage 99% (2090 statements, 19 missed; 370 branches, 15 partial), gameplay routes 97%, shared browser security 90%. Expected full locked suite: 569. Disposable SQLite upgrade/current/check passed at 0002 with no schema drift. Two existing Hypothesis modules were excluded because Hypothesis is unavailable. Ruff, strict mypy, exact lock, live PostgreSQL and actual Swagger browser smoke test remain unverified here. Run the full locked checks on the actual branch. Minor whitespace/test assertion layout cleanup followed the full run; targeted tests repeated against packaged files.
+
+
+## Increment 4F: standardized API errors
+
+Baseline: remote Phase 4E commit `5f490c62f00e7014a1d2bc0ede8d5a4d3cdda4e881eb39bfe498d94c165fd6fc`. The earlier packaging failure was a patch-context mismatch; the corrected integration was committed. The user reported proceeding after correction; final locked test output for 4E was not supplied.
+
+`web/api_errors.py` defines a frozen typed error envelope, `{"error":{"code":"...","message":"..."}}`, static error specifications, typed `ApiError`, and framework handlers. This intentionally replaces the earlier FastAPI `detail` error body within `/api/v1` only. The development API is not yet a released v0.5.0 contract. Success responses and status codes are unchanged, including empty 204. Health and other non-API framework responses remain unchanged. Machine clients branch on the code, not the human-readable text.
+
+| HTTP | Code | Client behavior |
+| --- | --- | --- |
+| 400 | `invalid_request` | Correct input; never replay invalid payloads automatically. Framework request validation also maps to this code. |
+| 401 | `authentication_required` | For private routes, authenticate again as needed; for login/password failures, report generic denial. |
+| 403 | `origin_denied` | Check configured origin; do not bypass security. |
+| 403 | `csrf_failed` | Obtain a fresh same-origin proof; do not silently submit a different command. |
+| 403 | `forbidden` | Generic framework denial. |
+| 404 | `resource_not_found` | Missing or inaccessible resource; no ownership disclosure. |
+| 405 | `method_not_allowed` | Check supported HTTP method; preserve framework Allow header. |
+| 409 | `revision_conflict` | Retrieve current state and require a new deliberate action. Do not replace the revision on a pending command. |
+| 409 | `request_conflict` | Request ID was used for a different command/revision; do not reuse it for a new action. |
+| 413 | `request_too_large` | Reduce payload. |
+| 415 | `unsupported_media_type` | Use uncompressed application/json. |
+| 429 | `rate_limited` | Respect Retry-After (existing 60 s or 1 s concurrency throttle). |
+| 503 | `database_contention` | Known transaction rollback, Retry-After: 1. An explicitly retried draw/reset must use the identical request ID and revision. |
+| 503 | `service_unavailable` | Unexpected service/adapter failure; outcome may be ambiguous. Reconcile state before repeating non-idempotent writes; no automatic retry hint. |
+| 500 | `internal_error` | Unexpected API boundary failure before response starts; reconcile as appropriate. |
+| Other | `http_error` | Unclassified framework error; generic message and original HTTP status. |
+
+- Shared browser guard and streaming body reader raise typed errors; preserve exact target/Origin/CSRF checks, request limits, and password throttles. Authentication and gameplay use the same 401 envelope, independent of account existence, password validity, expiry or revocation. Foreign and absent resources use the same 404 envelope. Distinguish stale revision and reused request ID without echoing identifiers, values or current revisions.
+- Known contention is classified by the existing transaction adapter only; other exceptions are not inferred to be safe retries. No change to locking, authorization, receipts, or database transactions. Unknown service exceptions map to static 503; the outer API middleware sanitizes unexpected pre-response exceptions with 500. API responses retain no-store and nosniff. No arbitrary exception details or headers are emitted; framework 405 retains Allow and explicitly classified throttle/contention retains Retry-After. Transport/network failures or errors after streaming response start cannot be guaranteed an envelope. Sanitized operational logging, audit policy and observability remain Phase 7 work.
+- No additional dependency, route, migration or package version change. Full OpenAPI error model declarations, examples and documentation are 4G. Existing clients must switch from `detail` to `error.code`/`error.message` before the v0.5.0 API pre-release.
+
+### Acceptance gate for 4F
+
+- [ ] Shared error shape and static codes, framework 404/405/validation handling, no-store/nosniff and non-API compatibility tested.
+- [ ] Known contention, unknown failures, rate limiting, CSRF/origin, malformed inputs and no private data reflected; retry and method headers correct.
+- [ ] Actual database verifies ownership privacy, stale revision, request conflict, exact replay and no additional draw; no automatic retries or weakened security.
+- [ ] Run locked Ruff (after format), format check, strict mypy, Alembic current/check and full warnings-as-errors tests; commit/push.
+- [ ] Repeat portable integration tests in live PostgreSQL CI before release; complete OpenAPI in 4G.
+
+### Preparation evidence
+
+Python 3.13.5, reconstructed source: all 14 new tests passed (13 HTTP contract tests using injected services, one real migrated-database HTTP test). Final stable-source deterministic regression: 581 passed in 79.45 seconds with warnings as errors; branch-enabled overall coverage 99% (2167 statements, 19 missed; 378 branches, 16 partial). Expected full locked suite: 583. Disposable SQLite upgrade/current/check succeeded at revision 0002 without schema drift. The two existing Hypothesis modules were excluded because Hypothesis is unavailable. Ruff, strict mypy, exact locked dependencies and live PostgreSQL are unverified for 4F. The six replaced files' original Git blob SHA-256 hashes were matched against the remote 4E commit; the remainder of the source was reconstructed from earlier packages. Deliver full replacement files rather than a formatting-sensitive patch, only for a clean working tree at the specified baseline. Run all locked checks on the actual branch before committing.

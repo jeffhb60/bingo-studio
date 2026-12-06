@@ -14,6 +14,12 @@ from bingo_studio.infrastructure.db.connection import (
     create_session_factory,
     database_url,
 )
+from bingo_studio.web.api_errors import (
+    ErrorCode,
+    error_response,
+    is_api_request,
+    register_api_errors,
+)
 from bingo_studio.web.auth_routes import auth_router
 from bingo_studio.web.auth_security import AttemptLimiter, AuthHttpSettings
 from bingo_studio.web.browser_security import BrowserSecurity
@@ -50,6 +56,7 @@ def create_app(
             engine.dispose()
 
     application = FastAPI(title="Bingo Studio", lifespan=lifespan)
+    register_api_errors(application)
     security = BrowserSecurity(config)
     application.include_router(auth_router(config, AttemptLimiter(), security))
     application.include_router(game_router(security))
@@ -58,8 +65,15 @@ def create_app(
     async def security_headers(
         request: Request, call_next: Callable[[Request], Awaitable[Response]]
     ) -> Response:
-        response = await call_next(request)
-        if request.url.path.startswith("/api/v1/"):
+        try:
+            response = await call_next(request)
+        except Exception:
+            if not is_api_request(request):
+                raise
+            # Final API boundary: do not expose/log arbitrary exception text.
+            # Operational sanitized logging and audit policy are Phase 7 work.
+            response = error_response(ErrorCode.INTERNAL_ERROR)
+        if is_api_request(request):
             response.headers["Cache-Control"] = "no-store"
             response.headers["X-Content-Type-Options"] = "nosniff"
         return response

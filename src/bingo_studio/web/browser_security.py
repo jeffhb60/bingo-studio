@@ -1,7 +1,8 @@
 """Shared exact-origin, cookie and CSRF boundary for the browser API."""
 
-from fastapi import HTTPException, Request
+from fastapi import Request
 
+from bingo_studio.web.api_errors import ApiError, ErrorCode
 from bingo_studio.web.auth_security import AuthHttpSettings, CsrfProtection
 
 
@@ -16,7 +17,7 @@ class BrowserSecurity:
     def check_target(self, request: Request) -> None:
         hosts = request.headers.getlist("host")
         if len(hosts) != 1 or f"{request.url.scheme}://{hosts[0]}" != self.settings.origin:
-            raise HTTPException(403, "Request origin denied.")
+            raise ApiError(ErrorCode.ORIGIN_DENIED)
 
     def guard(self, request: Request) -> None:
         self.check_target(request)
@@ -28,7 +29,7 @@ class BrowserSecurity:
                 request.cookies.get(self.settings.csrf_cookie), self.token(request), proofs[0]
             )
         ):
-            raise HTTPException(403, "CSRF validation failed.")
+            raise ApiError(ErrorCode.CSRF_FAILED)
 
 
 async def read_json_body(request: Request, limit: int) -> bytes:
@@ -40,21 +41,21 @@ async def read_json_body(request: Request, limit: int) -> bytes:
         or media[0].split(";", 1)[0].strip().lower() != "application/json"
         or encoding not in ([], ["identity"])
     ):
-        raise HTTPException(415, "Use uncompressed application/json.")
+        raise ApiError(ErrorCode.UNSUPPORTED_MEDIA_TYPE)
     sizes = request.headers.getlist("content-length")
     if len(sizes) > 1:
-        raise HTTPException(400, "Invalid request.")
+        raise ApiError(ErrorCode.INVALID_REQUEST)
     if sizes:
         size = sizes[0]
         if not size.isascii() or not size.isdecimal() or len(size) > 10:
-            raise HTTPException(400, "Invalid request.")
+            raise ApiError(ErrorCode.INVALID_REQUEST)
         if int(size) > limit:
-            raise HTTPException(413, "Request too large.")
+            raise ApiError(ErrorCode.REQUEST_TOO_LARGE)
     body = bytearray()
     async for chunk in request.stream():
         if len(body) + len(chunk) > limit:
-            raise HTTPException(413, "Request too large.")
+            raise ApiError(ErrorCode.REQUEST_TOO_LARGE)
         body.extend(chunk)
     if sizes and len(body) != int(sizes[0]):
-        raise HTTPException(400, "Invalid request.")
+        raise ApiError(ErrorCode.INVALID_REQUEST)
     return bytes(body)

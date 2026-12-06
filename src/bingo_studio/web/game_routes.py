@@ -4,7 +4,7 @@ from collections.abc import Callable
 from typing import Any
 from uuid import UUID
 
-from fastapi import APIRouter, HTTPException, Request, Response
+from fastapi import APIRouter, Request, Response
 from starlette.concurrency import run_in_threadpool
 
 from bingo_studio.application.game_errors import (
@@ -19,6 +19,7 @@ from bingo_studio.application.game_sessions import GameSessionService
 from bingo_studio.application.ownership import AuthenticationRequired
 from bingo_studio.application.preferences import PreferenceService
 from bingo_studio.domain.games import GameValidationError
+from bingo_studio.web.api_errors import ApiError, ErrorCode
 from bingo_studio.web.browser_security import BrowserSecurity, read_json_body
 from bingo_studio.web.game_schemas import (
     MAX_GAME_BODY_BYTES,
@@ -48,7 +49,7 @@ def _identifier(value: str) -> UUID:
             raise ValueError
         return result
     except ValueError:
-        raise HTTPException(400, "Invalid request.") from None
+        raise ApiError(ErrorCode.INVALID_REQUEST) from None
 
 
 async def _parse[T: RequestModel](request: Request, schema: type[T]) -> T:
@@ -56,27 +57,29 @@ async def _parse[T: RequestModel](request: Request, schema: type[T]) -> T:
     try:
         return parse_request(body, schema)
     except RequestTooLarge:
-        raise HTTPException(413, "Request too large.") from None
+        raise ApiError(ErrorCode.REQUEST_TOO_LARGE) from None
     except RequestSchemaError:
-        raise HTTPException(400, "Invalid request.") from None
+        raise ApiError(ErrorCode.INVALID_REQUEST) from None
 
 
 def _safe_call[T](operation: Callable[[], T]) -> T:
-    # Minimal static transport mapping; full shared error contract is Phase 4F.
+    # Classify only known outcomes; unknown failures may have ambiguous commit status.
     try:
         return operation()
     except AuthenticationRequired:
-        raise HTTPException(401, "Authentication required.") from None
+        raise ApiError(ErrorCode.AUTHENTICATION_REQUIRED) from None
     except RecordNotFound:
-        raise HTTPException(404, "Resource not found.") from None
-    except (RevisionConflict, RequestConflict):
-        raise HTTPException(409, "Command conflict.") from None
+        raise ApiError(ErrorCode.RESOURCE_NOT_FOUND) from None
+    except RevisionConflict:
+        raise ApiError(ErrorCode.REVISION_CONFLICT) from None
+    except RequestConflict:
+        raise ApiError(ErrorCode.REQUEST_CONFLICT) from None
     except ConcurrentWriteConflict:
-        raise HTTPException(503, "Database contention; retry the same request.") from None
+        raise ApiError(ErrorCode.DATABASE_CONTENTION, retry_after=1) from None
     except GameValidationError:
-        raise HTTPException(400, "Invalid request.") from None
+        raise ApiError(ErrorCode.INVALID_REQUEST) from None
     except Exception:
-        raise HTTPException(503, "Gameplay service unavailable.") from None
+        raise ApiError(ErrorCode.SERVICE_UNAVAILABLE) from None
 
 
 def _docs(schema: type[RequestModel]) -> dict[str, Any]:

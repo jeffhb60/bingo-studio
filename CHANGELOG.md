@@ -17,6 +17,9 @@
 - Wire 13 authenticated gameplay and preference operations under `/api/v1`; share the browser CSRF/origin guard and bounded streaming JSON reader (4E).
 - Add portable HTTP acceptance tests covering version pinning, gameplay replay, isolation, deletion, preferences and sanitized failures.
 
+- Standardize authentication and gameplay API failures with static machine-readable codes and safe messages (4F).
+- Distinguish revision conflicts, request ID conflicts, confirmed contention and ambiguous service failures; preserve retry and method headers and privacy guarantees.
+
 ## 0.4.0 — 2026-12-06
 
 - Establish server-derived authenticated identity and password hashing contracts (3A).
