@@ -11,6 +11,9 @@
 - Add digest-only opaque login sessions, absolute expiry, logout and cleanup; migration 0002 preserves existing account/game data (3D).
 - Add migration, restart, stale-credential and rollback integration tests. HTTP transport, account-wide revocation, CSRF and ownership enforcement remain pending.
 
+- Add host-only account provisioning and safe account listing CLI with interactive hidden password confirmation, transaction-owned writes and sanitized errors (3E).
+- Add CLI and account lifecycle integration tests; password reset/disable and account-wide revocation remain pending.
+
 ## 0.3.0 — 2026-12-06
 
 - Introduce SQLAlchemy persistence models, explicit engine/session factories, and SQLite foreign-key enforcement.

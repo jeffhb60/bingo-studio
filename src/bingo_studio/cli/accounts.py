@@ -1,0 +1,107 @@
+"""Host-side account administration: python -m bingo_studio.cli.accounts."""
+
+import argparse
+import getpass
+import sys
+import warnings
+from collections.abc import Sequence
+from typing import NoReturn
+
+from sqlalchemy.exc import SQLAlchemyError
+
+from bingo_studio.application.account_admin import (
+    AccountAdministration,
+    AccountAlreadyExists,
+    AccountStorageError,
+)
+from bingo_studio.application.auth_contracts import PasswordHashError
+from bingo_studio.domain.accounts import normalize_username
+from bingo_studio.infrastructure.auth.passwords import Argon2PasswordHasher
+from bingo_studio.infrastructure.db.account_admin_store import DatabaseAccountAdminStore
+from bingo_studio.infrastructure.db.connection import (
+    create_database_engine,
+    create_session_factory,
+    database_url,
+)
+
+
+class PasswordEntryError(Exception):
+    """Secure interactive password entry was not completed."""
+
+
+def _prompt_password() -> str:
+    # Never fall back to visible password input or read redirected stdin.
+    if not sys.stdin.isatty():
+        raise PasswordEntryError("Password entry requires an interactive terminal.")
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", getpass.GetPassWarning)
+            password = getpass.getpass("Password: ")
+            confirmation = getpass.getpass("Confirm password: ")
+    except (getpass.GetPassWarning, EOFError, KeyboardInterrupt, OSError):
+        raise PasswordEntryError("Secure password entry cancelled or unavailable.") from None
+    if password != confirmation:
+        raise PasswordEntryError("Passwords do not match.")
+    return password
+
+
+class _SafeParser(argparse.ArgumentParser):
+    def error(self, message: str) -> NoReturn:
+        # argparse can include arbitrary command-line values in its default error.
+        # Do not echo them, even when someone incorrectly passes a password.
+        self.print_usage(sys.stderr)
+        self.exit(2, "Invalid arguments. Use --help; enter passwords only at the prompt.\n")
+
+
+def _parser() -> argparse.ArgumentParser:
+    parser = _SafeParser(description="Bingo Studio host-only account administration.")
+    commands = parser.add_subparsers(dest="command", required=True)
+    create = commands.add_parser("create", help="Create an account using a hidden password prompt.")
+    create.add_argument("username", help="ASCII username (3–40 characters).")
+    commands.add_parser("list", help="List account identifiers, usernames and status.")
+    return parser
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    args = _parser().parse_args(argv)
+    try:
+        engine = create_database_engine(database_url())
+        try:
+            admin = AccountAdministration(
+                DatabaseAccountAdminStore(create_session_factory(engine)), Argon2PasswordHasher()
+            )
+            if args.command == "create":
+                username = normalize_username(args.username)
+                account = admin.create(username, _prompt_password())
+                print(f"Created account: {account.username} ({account.user_id})")
+            else:
+                accounts = admin.list_accounts()
+                if not accounts:
+                    print("No accounts found.")
+                else:
+                    for account in accounts:
+                        status = "enabled" if account.enabled else "disabled"
+                        print(f"{account.username}\t{status}\t{account.user_id}")
+        finally:
+            engine.dispose()
+    except PasswordEntryError as error:
+        print(str(error), file=sys.stderr)
+        return 1
+    except AccountAlreadyExists:
+        print("Username is already in use.", file=sys.stderr)
+        return 1
+    except ValueError:
+        print("Invalid username, password or database configuration.", file=sys.stderr)
+        return 1
+    except (AccountStorageError, PasswordHashError, SQLAlchemyError, ImportError):
+        # Never print SQL parameters, backend exception text, hashes or URLs.
+        print(
+            "Account operation failed. Check database configuration and migrations.",
+            file=sys.stderr,
+        )
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

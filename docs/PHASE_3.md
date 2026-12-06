@@ -52,9 +52,30 @@ Python 3.13.5: 23 new integration tests passed on migrated SQLite, including rea
 - [ ] Locked lint, format, mypy and full warnings-as-errors tests pass; commit/push.
 - [ ] Live PostgreSQL and complete auth/security acceptance before v0.4.0.
 
+## Increment 3E: host-side account administration
+
+The remote branch contains the 3C–3D implementation at `e6b0793`; the user reported completion. No full 3C–3D local verification transcript was provided. Final locked regression and live PostgreSQL acceptance remain required.
+
+- `application/account_admin.py` defines a trusted provisioning use case, safe `ManagedAccount` metadata and an account administration store port. Validate canonical username and new-password policy, then perform real Argon2id hashing outside the write transaction.
+- `DatabaseAccountAdminStore` uses a new transaction for account creation, including default preferences, and returns only after commit. Listing uses a short-lived read session and returns only username, UUID and enabled status. Existing username conflicts are reported explicitly; concurrent uniqueness/lock failures are sanitized as storage failures. Reconcile ambiguous commit failures by listing accounts before retrying. There is no public registration endpoint.
+- Run `uv run --locked python -m bingo_studio.cli.accounts create USERNAME` from a trusted interactive terminal. Password and confirmation are read using `getpass`, not arguments, environment variables, redirected stdin or visible prompts. Noninteractive input, echo fallback, mismatch, EOF and cancellation fail closed. Invalid command-line arguments are not echoed by the parser. Secrets passed incorrectly as shell arguments may still be recorded by the shell or OS; never pass them that way.
+- Run `uv run --locked python -m bingo_studio.cli.accounts list` to display canonical username, enabled/disabled status and UUID, sorted by username. Account metadata is private administrative output; do not publish it. Host/database access is the administrator trust boundary, not an application role. The CLI uses the configured `BINGO_DATABASE_URL` (default local SQLite). Confirm the target before provisioning; migrate to head explicitly. It does not automatically migrate or create a schema. Database and password backend failures are reported without raw exception text.
+- Only create and list are exposed. Password changes/resets, disabling/re-enabling and atomic account-wide session revocation follow in 3F. No HTTP routes, dependencies, migration or package version changes. Account creation is not a public invitation or email workflow; administrator communicates credentials securely outside the application. Compromised-password screening, resource limits, and production security review remain outstanding.
+
+### Preparation evidence
+
+Python 3.13.5: 19 new tests passed, including real password hashing and login for a newly provisioned account, canonical duplicate rejection, default preferences, rollback after flushed account and preference inserts, safe listing, CLI output, password confirmation, cancellation, noninteractive rejection, echo-fallback rejection and sanitized errors. Reconstructed deterministic suite: 348 passed in 17.55 seconds with warnings as errors; 99% coverage (1153 statements, 7 missed; 234 branches, 7 partial). Application admin and database adapter 100%; CLI 98% (module entry point not exercised by coverage). Expected full locked suite: 350. The two existing Hypothesis modules, exact locked environment, Ruff, mypy, actual interactive terminal echo behavior and live PostgreSQL were not verified here. Portable database tests are included in the existing PostgreSQL CI job.
+
+### Acceptance checklist
+
+- [ ] Create account with hidden password confirmation; verify successful login and default preferences.
+- [ ] Reject invalid/duplicate input, cancelled or insecure password entry; do not expose credentials in output.
+- [ ] Roll back account/default preferences on failed storage; safe list contains no credentials.
+- [ ] Run locked lint, format, mypy, Alembic check and full warnings-as-errors tests; commit/push.
+- [ ] Manually verify hidden prompt on supported terminal and live PostgreSQL CI before Phase 3 acceptance.
+
 ## Remaining increments
 
-- 3E: host-side administrative CLI, secure password entry and invite-only provisioning.
 - 3F: password change/reset, account disabling, safe credential updates and atomic session revocation.
 - 3G: authenticated owner enforcement and cross-user isolation tests.
 - 3H: CSRF, cookies, rate limiting, input/resource bounds and security failure handling.
