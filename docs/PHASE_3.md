@@ -175,6 +175,41 @@ Python 3.13.5: 34 new tests passed using the actual application, migrated SQLite
 - [ ] Locked lint, formatting, mypy, Alembic check, full warnings-as-errors suite, commit and push.
 - [ ] Live PostgreSQL, security review and final Phase 3 acceptance before v0.4.0.
 
-## Remaining increments
+## Increment 3I: final development security acceptance
 
-- 3I: final cross-engine tests, review, version bump and release acceptance.
+Remote 3H commit `6aa50ca` contains the HTTP authentication implementation. Final 3H local test output was not supplied; the full 3I regression gate covers it.
+
+### Review and changes
+
+- Review FR-07/FR-08, NFR-03/NFR-07, ADR-0003/0004 and the current authentication implementation. Identity is derived from opaque tokens; private storage is reachable through the transactional owner boundary, not a public owner parameter. Cookie-authenticated mutations require exact configured origin and signed CSRF proof. No public signup or gameplay HTTP routes are introduced in this increment.
+- Reject duplicate Host and X-CSRF-Token header fields, including identical repeated proofs, rather than choosing an arbitrary value. Existing duplicate Origin denial remains in force.
+- Trusted administrative CLI now reports invalid username or password policy separately, without echoing user input. Unexpected ValueError/backend failures remain sanitized. No password-policy change and no claimed root-cause fix for the earlier intermittent password observation. Add exact 15/128-code-point test inputs with special characters, leading spaces and Unicode across CLI provisioning and HTTP login.
+- Exercise complete host provisioning → HTTP login → authenticated gameplay/receipt replay → cross-account denial → disable/enable revocation → reauthentication and preserved gameplay → logout. Verify persisted login survives application recreation while old CSRF proof fails; failed logout/password backend responses preserve cookies and return generic 503. These are real database and TestClient tests, not browser end-to-end tests.
+- Package version 0.4.0 candidate; regenerate and commit uv.lock. No dependency additions, schema changes, or migration beyond 0002. Retain all existing Windows, Ubuntu and live PostgreSQL CI jobs, without skipping earlier tests.
+
+### Development release review
+
+| Area | Evidence and remaining gate |
+| --- | --- |
+| FR-07 accounts | Trusted create/list/reset/enable/disable, HTTP login/logout/password change and atomic revocation tested; no public signup. |
+| FR-08 isolation | Transactional token-derived identity, shared read-only classic, cross-owner game/session/receipt and preference tests. |
+| NFR-03 auth security | Explicit Argon2id profiles, digest-only tokens, expiry, CSRF, origin checks, Secure cookies, and bounded per-process password work; real production HTTPS and distributed enforcement still pending. |
+| NFR-07 privacy | Safe account and session projections, no raw token/hash in JSON, sanitized errors; operational logging and audit review deferred. |
+| Database | Migration 0002 and schema consistency; repeat all portable integration tests on live PostgreSQL 17. |
+
+The v0.4.0 pre-release is for local development only. No production readiness or standards compliance claim. Phase 7–8 still require dependency/security review, password screening, distributed rate limiting/shared CSRF secret configuration, proxy/TLS and resource controls, logging/audit, load testing, backup and deployment checks. A real browser smoke test remains a separate gate. See SECURITY.md for the limitations.
+
+### Preparation evidence
+
+Python 3.13.5: 18 new tests, including seven portable integration tests and eleven CLI validation cases, passed. The reconstructed deterministic suite passed 442 tests in 68.34 seconds with warnings as errors, 99% measured overall coverage (1604 statements, 13 missed; 320 branches, 11 partial). Disposable SQLite migration reports 0002 (head) and no schema drift. Two existing Hypothesis modules were excluded because Hypothesis is unavailable in preparation. Expected full locked suite: 444 tests. Exact locked dependencies (including HTTPX2), Ruff, mypy, actual interactive browser and terminal behavior, and live PostgreSQL have not been verified in this environment. All portable integration tests are included in existing PostgreSQL CI. Prior release PostgreSQL evidence does not establish Phase 3 acceptance.
+
+### Exit gate
+
+- [ ] Run locked lint (including after formatting), formatting, mypy, Alembic current/check and full warnings-as-errors test suite; record actual results.
+- [ ] Verify local hidden prompt and disposable browser login/me/logout smoke test, without real credentials.
+- [ ] Review unresolved intermittent password observation; do not claim a fix without reproduction.
+- [ ] PR CI passes all three jobs: Ubuntu SQLite, Windows SQLite, PostgreSQL 17 live integration. Record links and test counts.
+- [ ] Finalize acceptance evidence/changelog, merge and verify main CI; publish v0.4.0 pre-release only after successful acceptance.
+
+Phase 4 starts after this gate; it adds typed gameplay/application service and API contracts using the existing authenticated boundary.
+

@@ -130,15 +130,17 @@ def auth_router(settings: AuthHttpSettings, limiter: AttemptLimiter) -> APIRoute
 
     def check_target(request: Request) -> None:
         # Do not derive trust from Host or forwarded headers. Proxy topology is deferred.
-        if f"{request.url.scheme}://{request.headers.get('host', '')}" != settings.origin:
+        hosts = request.headers.getlist("host")
+        if len(hosts) != 1 or f"{request.url.scheme}://{hosts[0]}" != settings.origin:
             raise HTTPException(403, "Request origin denied.")
 
     def guard(request: Request) -> None:
         check_target(request)
-        if request.headers.getlist("origin") != [settings.origin] or not csrf.verify(
-            request.cookies.get(settings.csrf_cookie),
-            token(request),
-            request.headers.get("x-csrf-token"),
+        proofs = request.headers.getlist("x-csrf-token")
+        if (
+            request.headers.getlist("origin") != [settings.origin]
+            or len(proofs) != 1
+            or not csrf.verify(request.cookies.get(settings.csrf_cookie), token(request), proofs[0])
         ):
             raise HTTPException(403, "CSRF validation failed.")
 

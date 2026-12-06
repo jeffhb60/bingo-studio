@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased — planned 0.4.0
+## Unreleased — 0.4.0 release candidate
 
 - Establish server-derived authenticated identity and password hashing contracts (3A).
 - Introduce Argon2id with explicit reviewed current and legacy profiles, random salts, strict PHC parsing and verified legacy rehash (3B).
@@ -24,6 +24,11 @@
 - Add versioned HTTP authentication endpoints, cookie security, exact-origin and session-bound signed CSRF validation (3H).
 - Bound JSON authentication requests and per-process password attempts/concurrency; sanitize authentication failures and add HTTP integration tests.
 - Require explicit loopback-only HTTP development mode; production transport, distributed rate limits and final cross-engine acceptance remain outstanding.
+
+- Reject ambiguous duplicate Host and CSRF proof headers; preserve existing exact-origin policy (3I).
+- Distinguish trusted CLI username/password policy errors from unexpected backend errors without revealing credentials. Preserve the password policy and note the unresolved intermittent entry observation.
+- Add integrated CLI/HTTP/game authorization, restart/CSRF, special-character boundary, sanitized backend failure and duplicate-header acceptance tests.
+- Prepare version 0.4.0; migration remains 0002. Final locked local and all three cross-engine CI checks are required before tagging.
 
 ## 0.3.0 — 2026-12-06
 

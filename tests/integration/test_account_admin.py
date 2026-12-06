@@ -135,7 +135,7 @@ def test_cli_cancel_and_invalid_password(isolated_database, monkeypatch, capsys)
     assert capsys.readouterr().err == "Passwords do not match.\n"
     monkeypatch.setattr(accounts, "_prompt_password", lambda: "short")
     assert accounts.main(["create", "alice"]) == 1
-    assert "Invalid username, password" in capsys.readouterr().err
+    assert "Password must contain 15-128 characters" in capsys.readouterr().err
     with create_session_factory(engine)() as db:
         assert db.scalar(select(func.count()).select_from(UserRow)) == 0
 

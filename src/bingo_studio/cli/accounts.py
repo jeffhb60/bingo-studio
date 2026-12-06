@@ -17,6 +17,7 @@ from bingo_studio.application.account_admin import (
 )
 from bingo_studio.application.auth_contracts import PasswordHashError
 from bingo_studio.domain.accounts import normalize_username
+from bingo_studio.domain.password_policy import validate_new_password
 from bingo_studio.infrastructure.auth.passwords import Argon2PasswordHasher
 from bingo_studio.infrastructure.db.account_admin_store import DatabaseAccountAdminStore
 from bingo_studio.infrastructure.db.connection import (
@@ -43,6 +44,30 @@ def _prompt_password() -> str:
         raise PasswordEntryError("Secure password entry cancelled or unavailable.") from None
     if password != confirmation:
         raise PasswordEntryError("Passwords do not match.")
+    return password
+
+
+class AccountInputError(Exception):
+    """A safe, actionable error for trusted interactive administration."""
+
+
+def _validated_username(username: str) -> str:
+    try:
+        return normalize_username(username)
+    except ValueError:
+        raise AccountInputError(
+            "Invalid username. Use 3-40 ASCII characters, starting with a letter."
+        ) from None
+
+
+def _validated_password() -> str:
+    password = _prompt_password()
+    try:
+        validate_new_password(password)
+    except ValueError:
+        raise AccountInputError(
+            "Password must contain 15-128 characters and be valid Unicode."
+        ) from None
     return password
 
 
@@ -78,15 +103,16 @@ def main(argv: Sequence[str] | None = None) -> int:
                 DatabaseAccountAdminStore(create_session_factory(engine)), Argon2PasswordHasher()
             )
             if args.command == "create":
-                username = normalize_username(args.username)
-                account = admin.create(username, _prompt_password())
+                username = _validated_username(args.username)
+                account = admin.create(username, _validated_password())
                 print(f"Created account: {account.username} ({account.user_id})")
             elif args.command == "reset-password":
-                username = normalize_username(args.username)
-                account = admin.reset_password(username, _prompt_password())
+                username = _validated_username(args.username)
+                account = admin.reset_password(username, _validated_password())
                 print(f"Password reset: {account.username}. All login sessions revoked.")
             elif args.command in {"disable", "enable"}:
-                account = admin.set_enabled(args.username, args.command == "enable")
+                username = _validated_username(args.username)
+                account = admin.set_enabled(username, args.command == "enable")
                 status = "Enabled" if account.enabled else "Disabled"
                 print(f"{status} account: {account.username}. All login sessions revoked.")
             else:
@@ -99,7 +125,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                         print(f"{account.username}\t{status}\t{account.user_id}")
         finally:
             engine.dispose()
-    except PasswordEntryError as error:
+    except (PasswordEntryError, AccountInputError) as error:
         print(str(error), file=sys.stderr)
         return 1
     except AccountAlreadyExists:
@@ -108,10 +134,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     except AccountNotFound:
         print("Account not found.", file=sys.stderr)
         return 1
-    except ValueError:
-        print("Invalid username, password or database configuration.", file=sys.stderr)
-        return 1
-    except (AccountStorageError, PasswordHashError, SQLAlchemyError, ImportError):
+    except (AccountStorageError, PasswordHashError, SQLAlchemyError, ImportError, ValueError):
         # Never print SQL parameters, backend exception text, hashes or URLs.
         print(
             "Account operation failed. Check database configuration and migrations.",

@@ -2,7 +2,7 @@
 
 A customizable, multi-user Bingo caller built with Python and FastAPI. The target is reliable game calling, persistent game sessions, private custom game libraries, and a responsive web interface.
 
-**Status:** Phase 3 authentication development, following the v0.3.0 pre-release. Core engine and persistence are verified on SQLite and PostgreSQL 17. Cookie-based authentication endpoints, account lifecycle and transactional ownership are implemented; Phase 3 acceptance is pending. Gameplay API and browser caller remain future work. Local development only; do not deploy publicly.
+**Status:** Phase 3 authentication release candidate (v0.4.0). Core engine and persistence are verified on SQLite and PostgreSQL 17. Cookie-based authentication endpoints, account lifecycle and transactional ownership are implemented; Final locked tests and cross-engine CI acceptance are required before release. Gameplay API and browser caller remain future work. Local development only; do not deploy publicly.
 
 ## Local development
 
@@ -35,7 +35,7 @@ uv run --locked python -m bingo_studio.cli.accounts disable alice
 uv run --locked python -m bingo_studio.cli.accounts enable alice
 ```
 
-Creation and password reset require a hidden password prompt and confirmation (15–128 characters). Never put passwords on the command line or in shell scripts. Verify `BINGO_DATABASE_URL` targets the intended database before creating an account. Listing displays only username, status and UUID. Host access is the administrative trust boundary; there is no public sign-up. Password resets and every explicit enable/disable command revoke all login sessions for the target account. Reset does not enable a disabled account. HTTP login is not exposed yet.
+Creation and password reset require a hidden password prompt and confirmation (15–128 characters). Never put passwords on the command line or in shell scripts. Verify `BINGO_DATABASE_URL` targets the intended database before creating an account. Listing displays only username, status and UUID. Host access is the administrative trust boundary; there is no public sign-up. Password resets and every explicit enable/disable command revoke all login sessions for the target account. Reset does not enable a disabled account. HTTP login is available only through the development authentication endpoints described below.
 
 ## Authentication development
 
@@ -47,7 +47,7 @@ The authentication endpoints are available under `/api/v1/auth` with interactive
 uv run --locked ruff check .
 uv run --locked ruff format --check .
 uv run --locked mypy
-uv run --locked pytest --cov=bingo_studio --cov-report=term-missing
+uv run --locked pytest --cov=bingo_studio --cov-report=term-missing -W error
 ```
 
 ## Engineering documentation
