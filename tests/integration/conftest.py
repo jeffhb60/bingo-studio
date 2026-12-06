@@ -36,7 +36,9 @@ def database_url_for_test(tmp_path, request):
             # options that could redirect migration DDL to another schema.
             yield url.update_query_dict(
                 {
-                    "options": f"-csearch_path={schema} -cstatement_timeout=30000 -clock_timeout=15000"
+                    "options": (
+                        f"-csearch_path={schema} -cstatement_timeout=30000 -clock_timeout=15000"
+                    )
                 }
             )
         finally:
