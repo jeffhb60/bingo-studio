@@ -80,7 +80,7 @@ Reference: FR-04, FR-06, NFR-07 and the Round contract in `docs/ARCHITECTURE.md`
 ## Increment 1G–1H local verification
 
 - User-reported Windows verification: 139 tests passed, including Hypothesis, with 99% overall coverage. Matrix and snapshot modules reached 100% coverage. Locked install, lint, formatting and typing passed. One existing Starlette TestClient deprecation warning remained.
-- User reports committing and pushing 1G–1H. Remote verification during preparation still returned the earlier 1D–1F commit; confirm the local and remote branch before applying this increment.
+- Matrix and snapshot files were subsequently committed and merged as part of the Phase 1 release.
 
 ## Increment 1I: acceptance and release preparation
 
@@ -118,6 +118,13 @@ Preparation environment: reconstructed Phase 0–1H packages plus new acceptance
 - [ ] Verify Windows and Ubuntu PR CI; record run URLs and conclusions.
 - [ ] Review acceptance evidence, update the changelog from Unreleased to the actual release date, and merge.
 - [ ] Verify main CI, tag and publish v0.2.0 only after acceptance.
+
+## Release closeout (recorded at Phase 2 entry)
+
+- v0.2.0 published as a pre-release on 2026-12-05 Eastern time (2026-12-06 UTC).
+- User-provided Windows log: 148 passing tests, 262 statements and 70 branches covered (100%), no warnings; `pytest -W error` also passed. HTTPX2 2.18.0 installed, 34 locked packages, mypy and formatting passed. The reported Ruff import-order issue was corrected in the final pushed commit.
+- [PR CI](https://github.com/jeffhb60/bingo-studio/actions/runs/47601646054) and [main CI](https://github.com/jeffhb60/bingo-studio/actions/runs/47601947956) succeeded, as verified via GitHub.
+- This closeout supersedes earlier pending-verification notes in the historical increment records. The changelog release entry is corrected during Phase 2 entry.
 
 ## Next
 

@@ -28,7 +28,9 @@ htmlcov/
 private/
 data/
 *.sqlite3
+*.sqlite3-*
 *.db
+*.db-*
 
 # Build artifacts
 build/

@@ -1,6 +1,30 @@
 # Changelog
 
-## Unreleased — planned 0.2.0
+## Unreleased — planned 0.3.0
+
+- Introduce SQLAlchemy persistence models, explicit engine/session factories, and SQLite foreign-key enforcement.
+- Add initial Alembic revision 0001 for seven relational tables and portable constraints.
+- Add SQLite migration and schema integration tests, plus offline PostgreSQL DDL verification.
+- Record schema and transaction decisions in ADR-0002; live PostgreSQL verification remains pending.
+- Verify Phase 2A–2C locally: migration revision 0001, no schema drift, 165 tests passed without warnings, 99% overall coverage, Ruff and mypy passed.
+- Add owner-scoped game definition/version repositories with trusted classic seeding and append-only versions (2D).
+- Add version-pinned sessions, exact round restoration, forward-only revision-checked checkpoints, scoped list and delete operations (2E).
+- Reuse canonical definition encoding between version rows and v1 round snapshots; snapshot format unchanged.
+- Add real migrated SQLite integration tests for repository isolation, restart recovery, rollback and corrupt state rejection. Full concurrency and idempotency remain in 2G.
+- Verify Phase 2D–2E locally: 183 tests passed without warnings, 99% overall coverage, Ruff and mypy passed; no schema drift.
+- Add normalized account identities, trusted user storage, atomic default preferences and enabled flag updates (2F).
+- Preserve legacy preference defaults, accents and validation; add owner-scoped preference reads and replacements.
+- Add account/preference integration and validation tests; authentication and password hashing remain deferred to Phase 3. Locked 2F verification remains pending.
+- Add transaction-owning draw/reset commands with owner-scoped locking, revision checks and versioned replay receipts.
+- Preserve historical rounds on reset; add atomic revision-checked deletion of explicitly selected sessions.
+- Translate known database contention into retryable conflicts; roll back command state and receipts together on failure.
+- Add SQLite concurrency, replay, rollback, privacy and revision-limit integration tests (Phase 2G). Live PostgreSQL and locked acceptance remain pending.
+
+- Add live PostgreSQL acceptance job alongside Ubuntu and Windows SQLite checks; reuse migration, repository, rollback and concurrency tests against both engines.
+- Isolate each PostgreSQL test in its own disposable schema; preserve SQLite-specific checks and test database-enforced receipt failures on both engines.
+- Add backend-selection and SQLSTATE classification regression tests; require warning-free CI. Bump package metadata to 0.3.0; regenerate the lockfile and verify all acceptance gates before release.
+
+## 0.2.0 — 2026-12-05
 
 - Add immutable game definitions, column models, and positional call identity (Phase 1A).
 - Provide a built-in classic 75-number Bingo definition (Phase 1B).
@@ -20,7 +44,8 @@
 - Add generated snapshot restoration tests with mixed text/numeric calls, varying cursors and seeds.
 - Replace deprecated development-only HTTPX TestClient dependency with HTTPX2; preserve existing integration tests.
 - Bump package metadata to 0.2.0 and update the README, testing guidance and Phase 1 acceptance record.
-- Final locked installation, full test suite, warning-free verification, CI and release acceptance remain pending.
+- Local Windows evidence: 148 tests passed, 100% statement/branch coverage, and warnings-as-errors passed after HTTPX2 migration.
+- PR CI and main CI succeeded; v0.2.0 pre-release published (December 5 local time, December 6 UTC).
 
 ## 0.1.0 — 2026-12-05
 

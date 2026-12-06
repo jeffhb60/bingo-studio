@@ -4,12 +4,18 @@ build-backend = "hatchling.build"
 
 [project]
 name = "bingo-studio"
-version = "0.2.0"
+version = "0.3.0"
 description = "A customizable, multi-user Bingo caller."
 readme = "README.md"
 requires-python = ">=3.13,<3.14"
 license = "Apache-2.0"
-dependencies = ["fastapi>=0.115,<1", "uvicorn>=0.34,<1"]
+dependencies = [
+    "fastapi>=0.115,<1",
+    "uvicorn>=0.34,<1",
+    "sqlalchemy>=2.0.50,<2.1",
+    "alembic>=1.18.4,<2",
+    "psycopg[binary]>=3.2,<4",
+]
 
 [project.urls]
 Repository = "https://github.com/jeffhb60/bingo-studio"
@@ -42,6 +48,7 @@ files = ["src"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra --strict-config --strict-markers"
+markers = ["sqlite_only: requires SQLite-specific behavior"]
 
 [tool.coverage.run]
 branch = true
