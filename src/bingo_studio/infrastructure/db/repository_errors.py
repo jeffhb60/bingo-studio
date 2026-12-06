@@ -2,21 +2,18 @@
 
 from uuid import UUID
 
-
-class RepositoryError(Exception):
-    """A persistence operation cannot be completed."""
-
-
-class RecordNotFound(RepositoryError):
-    """An absent or inaccessible record (intentionally indistinguishable)."""
-
-
-class PersistenceIntegrityError(RepositoryError):
-    """Stored records violate the domain or repository contract."""
-
-
-class RevisionConflict(RepositoryError):
-    """The requested change conflicts with the current session revision."""
+from bingo_studio.application.game_errors import (
+    PersistenceIntegrityError as PersistenceIntegrityError,
+)
+from bingo_studio.application.game_errors import (
+    RecordNotFound as RecordNotFound,
+)
+from bingo_studio.application.game_errors import (
+    RepositoryError as RepositoryError,
+)
+from bingo_studio.application.game_errors import (
+    RevisionConflict as RevisionConflict,
+)
 
 
 def require_owner(owner_id: UUID) -> None:

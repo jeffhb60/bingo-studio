@@ -2,7 +2,7 @@
 
 A customizable, multi-user Bingo caller built with Python and FastAPI. The target is reliable game calling, persistent game sessions, private custom game libraries, and a responsive web interface.
 
-**Status:** Phase 3 authentication release candidate (v0.4.0). Core engine and persistence are verified on SQLite and PostgreSQL 17. Cookie-based authentication endpoints, account lifecycle and transactional ownership are implemented; Final locked tests and cross-engine CI acceptance are required before release. Gameplay API and browser caller remain future work. Local development only; do not deploy publicly.
+**Status:** Phase 4 application services development, following the v0.4.0 pre-release. Core engine, persistence and authentication passed Windows/Linux SQLite and live PostgreSQL 17 CI. Gameplay API and browser caller remain future work. Local development only; do not deploy publicly.
 
 ## Local development
 

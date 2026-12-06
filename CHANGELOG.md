@@ -1,6 +1,11 @@
 # Changelog
 
-## Unreleased — 0.4.0 release candidate
+## Unreleased — planned 0.5.0
+
+- Define application-owned authenticated game library, session and preference ports, immutable result contracts and operation errors (4A).
+- Retain existing transaction and authorization behavior; no gameplay HTTP routes or schema changes.
+
+## 0.4.0 — 2026-12-06
 
 - Establish server-derived authenticated identity and password hashing contracts (3A).
 - Introduce Argon2id with explicit reviewed current and legacy profiles, random salts, strict PHC parsing and verified legacy rehash (3B).

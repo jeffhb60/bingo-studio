@@ -4,15 +4,28 @@ import hashlib
 import json
 import sqlite3
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
 from random import Random
-from typing import Literal
 from uuid import UUID, uuid4
 
 from sqlalchemy import update
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session, sessionmaker
 
+from bingo_studio.application.game_contracts import (
+    MAX_REVISION as MAX_REVISION,
+)
+from bingo_studio.application.game_contracts import (
+    Command as Command,
+)
+from bingo_studio.application.game_contracts import (
+    CommandOutcome as CommandOutcome,
+)
+from bingo_studio.application.game_errors import (
+    ConcurrentWriteConflict as ConcurrentWriteConflict,
+)
+from bingo_studio.application.game_errors import (
+    RequestConflict as RequestConflict,
+)
 from bingo_studio.domain.games import Call
 from bingo_studio.domain.rounds import RoundStatistics
 from bingo_studio.domain.snapshots import serialize_round
@@ -21,53 +34,10 @@ from bingo_studio.infrastructure.db.models import CommandReceiptRow, GameRoundRo
 from bingo_studio.infrastructure.db.repository_errors import (
     PersistenceIntegrityError,
     RecordNotFound,
-    RepositoryError,
     RevisionConflict,
     require_owner,
 )
 from bingo_studio.infrastructure.db.session_repository import GameSessionRepository, StoredSession
-
-Command = Literal["draw", "reset"]
-MAX_REVISION = 2**63 - 1
-
-
-class RequestConflict(RepositoryError):
-    """A request ID was already used for a different command or revision."""
-
-
-class ConcurrentWriteConflict(RepositoryError):
-    """The transaction was rolled back; retry with the same request ID."""
-
-
-@dataclass(frozen=True, slots=True)
-class CommandOutcome:
-    """Historical command result, containing only the call that was just drawn."""
-
-    command: Command
-    session_id: UUID
-    round_id: UUID
-    round_number: int
-    revision: int
-    statistics: RoundStatistics
-    call: Call | None
-
-    def to_data(self) -> dict[str, object]:
-        return {
-            "schema_version": 1,
-            "command": self.command,
-            "session_id": str(self.session_id),
-            "round_id": str(self.round_id),
-            "round_number": self.round_number,
-            "revision": self.revision,
-            "total": self.statistics.total,
-            "drawn": self.statistics.drawn,
-            "call": None
-            if self.call is None
-            else {
-                "column": self.call.column,
-                "value": self.call.value,
-            },
-        }
 
 
 def _revision(value: int) -> None:
