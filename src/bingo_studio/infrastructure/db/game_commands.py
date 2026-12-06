@@ -197,26 +197,23 @@ def _retryable(error: DBAPIError) -> bool:
     return getattr(original, "sqlstate", None) in {"40001", "40P01"}
 
 
-class GameCommands:
-    """Trusted actor IDs only; authentication and HTTP policy belong to later phases.
+def run_transaction[T](factory: sessionmaker[Session], operation: Callable[[Session], T]) -> T:
+    """Commit before returning and classify known retryable database conflicts."""
+    try:
+        with factory.begin() as db:
+            result = operation(db)
+        return result
+    except DBAPIError as error:
+        if _retryable(error):
+            raise ConcurrentWriteConflict("Database contention; retry the command.") from None
+        raise
 
-    Each operation owns a fresh transaction and returns only after commit. A
-    retryable database contention error is surfaced after rollback, not retried
-    blindly. Clients must reuse their request ID and payload for draw/reset retries.
-    """
 
-    def __init__(self, factory: sessionmaker[Session]) -> None:
-        self._factory = factory
+class GameCommandOperations:
+    """Trusted transaction-bound operations; caller owns commit and authorization."""
 
-    def _transaction[T](self, operation: Callable[[Session], T]) -> T:
-        try:
-            with self._factory.begin() as db:
-                result = operation(db)
-            return result
-        except DBAPIError as error:
-            if _retryable(error):
-                raise ConcurrentWriteConflict("Database contention; retry the command.") from None
-            raise
+    def __init__(self, db: Session) -> None:
+        self._db = db
 
     def draw(
         self, owner_id: UUID, session_id: UUID, expected_revision: int, request_id: UUID
@@ -249,41 +246,39 @@ class GameCommands:
         _uuid(request_id)
         _revision(expected_revision)
 
-        def operation(db: Session) -> CommandOutcome:
-            _lock(db, owner_id, session_id)
-            receipt = db.get(CommandReceiptRow, (session_id, owner_id, request_id))
-            if receipt is not None:
-                return _read_receipt(receipt, command, expected_revision)
-            repository = GameSessionRepository(db)
-            saved = repository.get(owner_id, session_id)
-            if saved.summary.revision != expected_revision:
-                raise RevisionConflict("Session revision changed.")
-            call = None
-            if command == "draw":
-                call, state = saved.state.draw()
-                if call is not None:
-                    if expected_revision == MAX_REVISION:
-                        raise RevisionConflict("Session revision limit reached.")
-                    saved = repository.save_progress(owner_id, session_id, expected_revision, state)
-            else:
-                saved = _reset(db, saved, rng)
-            result = _outcome(command, saved, call)
-            db.add(
-                CommandReceiptRow(
-                    session_id=session_id,
-                    actor_id=owner_id,
-                    request_id=request_id,
-                    command=command,
-                    expected_revision=expected_revision,
-                    payload_digest=_digest(command, expected_revision),
-                    outcome=result.to_data(),
-                    created_at_us=utc_now_us(),
-                )
+        db = self._db
+        _lock(db, owner_id, session_id)
+        receipt = db.get(CommandReceiptRow, (session_id, owner_id, request_id))
+        if receipt is not None:
+            return _read_receipt(receipt, command, expected_revision)
+        repository = GameSessionRepository(db)
+        saved = repository.get(owner_id, session_id)
+        if saved.summary.revision != expected_revision:
+            raise RevisionConflict("Session revision changed.")
+        call = None
+        if command == "draw":
+            call, state = saved.state.draw()
+            if call is not None:
+                if expected_revision == MAX_REVISION:
+                    raise RevisionConflict("Session revision limit reached.")
+                saved = repository.save_progress(owner_id, session_id, expected_revision, state)
+        else:
+            saved = _reset(db, saved, rng)
+        result = _outcome(command, saved, call)
+        db.add(
+            CommandReceiptRow(
+                session_id=session_id,
+                actor_id=owner_id,
+                request_id=request_id,
+                command=command,
+                expected_revision=expected_revision,
+                payload_digest=_digest(command, expected_revision),
+                outcome=result.to_data(),
+                created_at_us=utc_now_us(),
             )
-            db.flush()
-            return result
-
-        return self._transaction(operation)
+        )
+        db.flush()
+        return result
 
     def delete(self, owner_id: UUID, session_id: UUID, expected_revision: int) -> None:
         self.clear_selected(owner_id, {session_id: expected_revision})
@@ -296,12 +291,58 @@ class GameCommands:
             _uuid(session_id)
             _revision(expected)
 
-        def operation(db: Session) -> int:
-            repository = GameSessionRepository(db)
-            # Stable lock ordering prevents cycles between overlapping bulk requests.
-            for session_id, expected in sorted(targets):
-                _lock(db, owner_id, session_id)
-                repository.delete(owner_id, session_id, expected)
-            return len(targets)
+        db = self._db
+        repository = GameSessionRepository(db)
+        # Stable lock ordering prevents cycles between overlapping bulk requests.
+        for session_id, expected in sorted(targets):
+            _lock(db, owner_id, session_id)
+            repository.delete(owner_id, session_id, expected)
+        return len(targets)
 
-        return self._transaction(operation)
+
+class GameCommands:
+    """Trusted host operations only; authenticated callers must use AuthenticatedGames.
+
+    Each operation owns a fresh transaction and returns only after commit. A
+    retryable database contention error is surfaced after rollback, not retried
+    blindly. Clients must reuse their request ID and payload for draw/reset retries.
+    """
+
+    def __init__(self, factory: sessionmaker[Session]) -> None:
+        self._factory = factory
+
+    def _transaction[T](self, operation: Callable[[Session], T]) -> T:
+        return run_transaction(self._factory, operation)
+
+    def draw(
+        self, owner_id: UUID, session_id: UUID, expected_revision: int, request_id: UUID
+    ) -> CommandOutcome:
+        return self._transaction(
+            lambda db: GameCommandOperations(db).draw(
+                owner_id, session_id, expected_revision, request_id
+            )
+        )
+
+    def reset(
+        self,
+        owner_id: UUID,
+        session_id: UUID,
+        expected_revision: int,
+        request_id: UUID,
+        *,
+        rng: Random | None = None,
+    ) -> CommandOutcome:
+        # rng is a trusted test seam, not part of any public request payload.
+        return self._transaction(
+            lambda db: GameCommandOperations(db).reset(
+                owner_id, session_id, expected_revision, request_id, rng=rng
+            )
+        )
+
+    def delete(self, owner_id: UUID, session_id: UUID, expected_revision: int) -> None:
+        self.clear_selected(owner_id, {session_id: expected_revision})
+
+    def clear_selected(self, owner_id: UUID, expected_revisions: Mapping[UUID, int]) -> int:
+        return self._transaction(
+            lambda db: GameCommandOperations(db).clear_selected(owner_id, expected_revisions)
+        )

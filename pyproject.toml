@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "bingo-studio"
-version = "0.3.0"
+version = "0.4.0"
 description = "A customizable, multi-user Bingo caller."
 readme = "README.md"
 requires-python = ">=3.13,<3.14"
@@ -15,6 +15,7 @@ dependencies = [
     "sqlalchemy>=2.0.50,<2.1",
     "alembic>=1.18.4,<2",
     "psycopg[binary]>=3.2,<4",
+    "argon2-cffi>=25.1,<26",
 ]
 
 [project.urls]
