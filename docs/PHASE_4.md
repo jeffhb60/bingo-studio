@@ -44,3 +44,25 @@ Define service-facing, transport-neutral interfaces, not raw persistence reposit
 ### Preparation evidence
 
 Python 3.13.5, reconstructed v0.4.0 source (the exact Git checkout and locked dependency set are not present in the preparation container). Six new tests passed. Full deterministic regression: 448 passed in 61.63 seconds, warnings treated as errors; branch-enabled coverage 99% (1623 statements, 13 missed; 320 branches, 11 partial). Two existing Hypothesis tests were not run because Hypothesis is unavailable. Expected full locked suite: 450 tests. Git patch was checked and applied to a reconstructed baseline with remote source formatting for the changed hunks. Ruff, strict mypy, uv lock verification and live PostgreSQL for 4A remain unverified here. Run the complete checks on the actual branch before committing.
+
+## Increment 4B: game library services
+
+Baseline: remote Phase 4A commit `41638cfbf70e103b489564b56bc6cf8f84e2df6588b5c53769c098ab68240b5c`. The user reports completing 4A; a new local verification transcript was not supplied.
+
+- `GameLibraryService` accepts a `GameLibraryPort` and exposes list, get, create and revise use cases. The port owns the single transaction, including token-derived authorization and commit. No separate authentication lookup, supplied actor ID or trusted repository exposure.
+- Creation/revision takes decoded definition data, with exactly `name`, `word`, `columns`, and optional `free_center`; each column takes only `letter` and `items`. The domain retains all existing normalization, heading/position and duplicate invariants. Reject NUL and unencodable Unicode for portable persistence; validation failures do not echo private game content. UUID arguments must already be parsed. Input validation can fail before authorization but never reveals storage data. Transport-level byte and collection-size limits, duplicate JSON key detection, and typed public schemas remain 4D–4E work; do not expose this service directly to unbounded network input.
+- List latest accessible version per definition, shared classic first, then case-insensitive name, then definition UUID as a deterministic tie-breaker. Retrieve older accessible versions by their version UUID. Revision appends a new immutable version; existing sessions retain their pinned version. Foreign and absent resources are indistinguishable, including attempts to revise classic. No new copy/import/export/delete definition use cases in 4B; customization remains Phase 6.
+- `python -m bingo_studio.cli.games seed-classic` initializes the shared classic definition explicitly after migration. It uses the existing trusted bootstrap repository, commits before reporting success, disposes the engine, and sanitizes recognized failures. Sequential re-runs return the same version; concurrent initialization may fail safely, not create duplicate shared games. Run the command once per database under trusted host control, not in every application worker. No automatic write on import or startup; a not-yet-initialized database may have an empty library.
+- No new dependencies, routes, migrations, or package version changes. Authenticated adapter remains unchanged. No production readiness claim.
+
+### Acceptance gate for 4B
+
+- [ ] Domain validation and strict input shape, including attempted actor spoofing and malformed Unicode, pass.
+- [ ] Owner-scoped library reads/writes, shared classic ordering, immutable revisions and pinned session behavior pass.
+- [ ] Revoked token denial, sequential bootstrap idempotency and rollback tests pass.
+- [ ] Run locked lint, format, strict mypy, Alembic current/check and full warnings-as-errors tests; commit and push.
+- [ ] Repeat portable tests on PostgreSQL in Phase 4 PR CI.
+
+### Preparation evidence
+
+Python 3.13.5: 21 new tests (17 unit, 4 portable integration) passed in 1.52 s with warnings treated as errors. The reconstructed deterministic suite passed 469 tests in 67.56 s; branch-enabled coverage 99% (1691 statements, 14 missed; 334 branches, 12 partial). Expected locked suite: 471 tests. Disposable SQLite upgrade/current/check succeeded at revision 0002; invoking the actual seed CLI twice returned the same version UUID. The two existing Hypothesis modules were excluded because Hypothesis is unavailable; exact locked dependencies, Ruff, strict mypy and live PostgreSQL remain unverified here. The source baseline was reconstructed from prior packages, with remote Phase 4A contracts and document context checked. Run all checks on the actual branch before committing.

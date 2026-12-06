@@ -5,6 +5,9 @@
 - Define application-owned authenticated game library, session and preference ports, immutable result contracts and operation errors (4A).
 - Retain existing transaction and authorization behavior; no gameplay HTTP routes or schema changes.
 
+- Add authenticated game library use cases, strict definition validation and deterministic latest-version listing (4B).
+- Add explicit host-only, sequentially idempotent classic Bingo initialization and cross-engine acceptance tests; preserve existing version-pinned sessions.
+
 ## 0.4.0 — 2026-12-06
 
 - Establish server-derived authenticated identity and password hashing contracts (3A).

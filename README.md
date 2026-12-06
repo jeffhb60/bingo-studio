@@ -23,6 +23,16 @@ Open http://127.0.0.1:8000/health for the liveness endpoint or http://127.0.0.1:
 
 Run `uv lock` after the intentional Phase 2 dependency changes, then `uv sync --locked --dev`. From the repository root, `uv run --locked alembic upgrade head` creates the default local SQLite database (`bingo-studio.db`). `uv run --locked alembic current` shows its revision; `uv run --locked alembic check` checks metadata drift. Set `BINGO_DATABASE_URL` to override the connection URL; never commit credentials. See [Phase 2](docs/PHASE_2.md) for limitations and PostgreSQL verification.
 
+## Initialize shared classic Bingo
+
+After applying migrations, from a trusted terminal in the repository root, run:
+
+```sh
+uv run --locked python -m bingo_studio.cli.games seed-classic
+```
+
+Verify the database target first. This is an explicit host-side operation, not a public endpoint or automatic startup write. Repeating it returns the same shared classic version without creating duplicates. A failed initialization rolls back; inspect the database configuration and migrations before retrying.
+
 ## Host-side account administration
 
 After `uv run --locked alembic upgrade head`, run these commands from a trusted interactive terminal in the repository root:
