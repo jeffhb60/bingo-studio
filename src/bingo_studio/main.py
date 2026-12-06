@@ -56,7 +56,7 @@ def create_app(
         finally:
             engine.dispose()
 
-    application = FastAPI(title="Bingo Studio", lifespan=lifespan)
+    application = FastAPI(title="Bingo Studio", version="0.5.0", lifespan=lifespan)
     register_api_errors(application)
     security = BrowserSecurity(config)
     application.include_router(auth_router(config, AttemptLimiter(), security))

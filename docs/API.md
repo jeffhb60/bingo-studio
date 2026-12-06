@@ -1,6 +1,6 @@
 # Bingo Studio browser API guide
 
-Development contract for the upcoming v0.5.0 pre-release. The machine-readable
+Development contract for the v0.5.0 release candidate. The machine-readable
 contract is `/openapi.json`; interactive Swagger is `/docs`. This is not a public
 production API or the final game caller UI. No third-party scripts should receive
 real credentials. See [security](SECURITY.md) and [Phase 4](PHASE_4.md).

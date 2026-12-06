@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased — planned 0.5.0
+## Unreleased — 0.5.0 release candidate
 
 - Define application-owned authenticated game library, session and preference ports, immutable result contracts and operation errors (4A).
 - Retain existing transaction and authorization behavior; no gameplay HTTP routes or schema changes.
@@ -22,6 +22,9 @@
 
 - Document all 18 versioned API operations with cookie security, CSRF instructions, validated examples, and typed error responses (4G).
 - Add a disposable Swagger smoke guide and OpenAPI contract regression tests; leave runtime routes and security unchanged.
+
+- Add portable HTTP release-gate tests for restart persistence, exact receipt replay, concurrent duplicate and competing draws, password-change revocation and exhausted rounds (4H).
+- Align package and OpenAPI versions at 0.5.0; no new schema or dependencies. Final locked local checks and all three CI jobs remain required before publishing.
 
 ## 0.4.0 — 2026-12-06
 
