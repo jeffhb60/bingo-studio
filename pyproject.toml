@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "bingo-studio"
-version = "0.1.0"
+version = "0.2.0"
 description = "A customizable, multi-user Bingo caller."
 readme = "README.md"
 requires-python = ">=3.13,<3.14"
@@ -16,7 +16,7 @@ Repository = "https://github.com/jeffhb60/bingo-studio"
 
 [dependency-groups]
 dev = [
-    "httpx>=0.28,<1",
+    "httpx2>=2,<3",
     "hypothesis>=6,<7",
     "mypy>=1.15,<2",
     "pytest>=8,<10",
