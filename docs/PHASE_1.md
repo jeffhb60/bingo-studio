@@ -77,6 +77,48 @@ Reference: FR-04, FR-06, NFR-07 and the Round contract in `docs/ARCHITECTURE.md`
 - [ ] Invalid/noncanonical snapshot data and unsupported versions fail with `SnapshotValidationError`.
 - [ ] All locked quality checks and regression tests pass locally; full CI passes before phase acceptance.
 
+## Increment 1G–1H local verification
+
+- User-reported Windows verification: 139 tests passed, including Hypothesis, with 99% overall coverage. Matrix and snapshot modules reached 100% coverage. Locked install, lint, formatting and typing passed. One existing Starlette TestClient deprecation warning remained.
+- User reports committing and pushing 1G–1H. Remote verification during preparation still returned the earlier 1D–1F commit; confirm the local and remote branch before applying this increment.
+
+## Increment 1I: acceptance and release preparation
+
+### Audit results
+
+| Contract | Evidence / boundary |
+| --- | --- |
+| FR-01, FR-02 | Standard ranges, strict five-column validation, normalization and distinct positional calls verified by definition tests. |
+| FR-03 | Exact deck permutation, immutable draw transitions, no replacement, status and counts verified by lifecycle tests. |
+| FR-04 | Canonical v1 round snapshots restore definition, deck and cursor without reshuffle. Durable restart recovery is Phase 2. |
+| FR-05 | Reset creates fresh state; session management and confirmation belong to later phases. |
+| FR-06 | Matrix derives drawn/latest indicators in definition order; not a winner validator. |
+| NFR-02 | Pure domain, deterministic tests, system-backed production shuffle. Full locked CI remains pending. |
+| NFR-07 | Public matrix does not disclose future order; internal snapshots remain private. Logging and authorization enforcement are later adapter responsibilities. |
+
+The previously uncovered direct-constructor `free_center` rejection is now exercised by regression tests. Additional deterministic acceptance tests cover mixed-value uneven APPLE games, matrix privacy, JSON restoration, full remaining sequence, exhaustion, and reset. A new Hypothesis test generates varied definitions, cursors and RNG seeds to verify exact restoration through exhaustion.
+
+The review found no need to modify gameplay implementation. Snapshot validation is structural, not cryptographic authentication of stored state. Repeated reads of the history/matrix and snapshot validation scale with call-pool size; no latency or load claims have been established. Phase 2 must enforce transactional revisions, idempotency and durable integrity; Phase 4 must use explicit safe response projections.
+
+### Dependency maintenance
+
+- The dev-only `httpx` requirement is replaced by `httpx2>=2,<3` as recommended by [Starlette TestClient documentation](https://starlette.dev/testclient/). Existing FastAPI TestClient imports and health assertions are unchanged. No warning suppression is introduced.
+- Package metadata is updated to 0.2.0. Regenerate `uv.lock` locally using `uv lock` (without `--upgrade`), then inspect the lock diff; avoid unrelated upgrades.
+- The new HTTPX2 backend and exact locked dependency set have not yet been executed in the preparation environment.
+
+### Evidence and exit gate
+
+Preparation environment: reconstructed Phase 0–1H packages plus new acceptance tests, Python 3.13.5, older installed FastAPI/Starlette/HTTPX; 146 deterministic tests passed and 100% measured statement/branch coverage. Both Hypothesis modules were explicitly excluded because Hypothesis was unavailable. This is supplemental evidence only, not acceptance of the migrated environment. Expected full collection: 148 tests.
+
+- [ ] Confirm 1G–1H files and commit on the correct feature branch; review Git status.
+- [ ] Regenerate and review `uv.lock`; `uv lock --check` and `uv sync --locked --dev` succeed.
+- [ ] Ruff lint, format check and strict mypy pass.
+- [ ] Full pytest suite, including both property tests, passes with coverage; record actual results.
+- [ ] `uv run --locked pytest -W error` passes with the new backend and no deprecation warning.
+- [ ] Verify Windows and Ubuntu PR CI; record run URLs and conclusions.
+- [ ] Review acceptance evidence, update the changelog from Unreleased to the actual release date, and merge.
+- [ ] Verify main CI, tag and publish v0.2.0 only after acceptance.
+
 ## Next
 
-1I: full phase acceptance, additional regression/property tests as needed, version and lockfile update. Do not tag v0.2.0 until all Phase 1 subphases are accepted.
+Phase 2: persistence schema, repositories, migrations and transactional concurrency controls. Do not start Phase 2 until Phase 1 is accepted.

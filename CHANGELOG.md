@@ -15,7 +15,12 @@
 - Add immutable call matrix with positional drawn/latest markers and no future order disclosure (Phase 1G).
 - Add canonical versioned internal round snapshots and exact no-reshuffle restoration (Phase 1H).
 - Add matrix and snapshot regression tests covering all cursors, custom games, invalid snapshots and future-order privacy.
-- Phase 1G–1H locked local checks and full Phase 1 CI remain pending.
+- Verify Phase 1G–1H locally: 139 tests passed including Hypothesis, 99% overall coverage, locked checks passed.
+- Add direct-constructor validation regression and cross-component engine acceptance tests (Phase 1I).
+- Add generated snapshot restoration tests with mixed text/numeric calls, varying cursors and seeds.
+- Replace deprecated development-only HTTPX TestClient dependency with HTTPX2; preserve existing integration tests.
+- Bump package metadata to 0.2.0 and update the README, testing guidance and Phase 1 acceptance record.
+- Final locked installation, full test suite, warning-free verification, CI and release acceptance remain pending.
 
 ## 0.1.0 — 2026-12-05
 

@@ -6,6 +6,8 @@ Phase 0: app factory independence, GET /health returns 200 and exact JSON, POST 
 
 Phase 1: unit and Hypothesis tests for valid/invalid definitions, standard ranges, repeated headers, duplicate detection, exhausted decks, restore and malformed snapshots. Deterministic RNG injection for tests; production randomness from system-backed generator.
 
+Phase 1I: `httpx2` replaces the deprecated `httpx` TestClient backend in development dependencies (see https://starlette.dev/testclient/). Run `uv lock` after this intentional change and commit the regenerated lockfile. Run `uv run --locked pytest -W error` as an additional release acceptance check; do not suppress warnings or remove integration tests. Generated snapshot tests must execute along with the deterministic suite.
+
 Phase 2+: real SQLite and PostgreSQL integration tests, migration paths, rollback on failed write, same-revision concurrent draws (one succeeds), idempotent retry and mismatched payload conflict, reset/delete races. Test owner isolation on every private operation. Verify invalid/expired/revoked login sessions, CSRF and malicious imports. Browser tests cover login, library, draw/resume/reset, matrix, customization and account settings. Use reproducible load and restore tests before deployment.
 
 Coverage targets by v1: 95%+ domain and 85%+ overall, proposed; coverage is not a substitute for explicit invariant tests. Phase 0 reports coverage without an arbitrary enforcement threshold. No pass claims without executed checks and recorded evidence.

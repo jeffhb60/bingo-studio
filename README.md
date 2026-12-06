@@ -2,7 +2,7 @@
 
 A customizable, multi-user Bingo caller built with Python and FastAPI. The target is reliable game calling, persistent game sessions, private custom game libraries, and a responsive web interface.
 
-**Status:** Phase 0 foundation; no gameplay, authentication, or persistence is implemented yet. The application is for local development only.
+**Status:** Phase 1 core engine (v0.2.0 candidate). In-memory gameplay supports classic and custom definitions, shuffled rounds, call history, matrices, and exact snapshot restoration. The HTTP application still exposes only its liveness endpoint and documentation. Persistence, authentication and the browser caller are not yet implemented; local development only.
 
 ## Local development
 
@@ -34,6 +34,7 @@ uv run --locked pytest --cov=bingo_studio --cov-report=term-missing
 - [Architecture](docs/ARCHITECTURE.md)
 - [Roadmap](docs/ROADMAP.md)
 - [Testing](docs/TESTING.md)
+- [Phase 1 engine and acceptance](docs/PHASE_1.md)
 - [Security](docs/SECURITY.md)
 - [Deployment](docs/DEPLOYMENT.md)
 - [Contributing](CONTRIBUTING.md)
