@@ -11,6 +11,9 @@
 - Add authenticated session use cases with strict ID/revision validation, deterministic listing and explicit bulk-delete selection (4C).
 - Add personal preference replacement validation and session/preference acceptance tests; preserve receipt semantics, safe projections and pinned definitions.
 
+- Add strict Pydantic gameplay request schemas, bounded JSON decoding and explicit secret-free response projections (4D).
+- Reject duplicate JSON keys, malformed identifiers, coercion, extra fields and duplicate bulk targets; preserve domain validation and historical receipt semantics. No gameplay HTTP routes yet.
+
 ## 0.4.0 — 2026-12-06
 
 - Establish server-derived authenticated identity and password hashing contracts (3A).
