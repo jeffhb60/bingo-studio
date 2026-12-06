@@ -89,7 +89,7 @@ Python 3.13.5, SQLAlchemy 2.0.50 and Alembic 1.18.4: all 18 new repository integ
 
 ## Increment 2D–2E local verification
 
-User-reported locked Windows verification: 183 tests passed with warnings as errors in 28.78 seconds, 99% overall coverage, Ruff and mypy passed, Alembic reported no schema drift. The user reported committing/pushing; remote inspection during 2F preparation still returned 2A–2C commit `9c4aa82`, so confirm the 2D–2E commit before installing 2F. Live PostgreSQL remains pending.
+User-reported locked Windows verification: 183 tests passed with warnings as errors in 28.78 seconds, 99% overall coverage, Ruff and mypy passed, Alembic reported no schema drift. The user reported committing/pushing; the 2D–2E implementation is present in the current branch. Live PostgreSQL remains pending.
 
 ## Increment 2F: account and preference repositories
 
@@ -146,6 +146,54 @@ Reconstructed packages through Phase 2F plus 2G, Python 3.13.5: 35 new integrati
 - [ ] Locked lint, format, typing, Alembic check and full warnings-as-errors suite pass locally; commit and push.
 - [ ] Repeat applicable repository, migration and concurrency tests against live PostgreSQL before Phase 2 acceptance.
 
-## Remaining increment
+## Increment 2H: cross-engine acceptance and release candidate
 
-- 2H: Live SQLite and PostgreSQL integration/CI, migrations and regression evidence, documentation, version 0.3.0 and release acceptance.
+The remote Phase 2G commit `3cc96dc` contains the transactional command implementation. The full local 2F/2G verification transcripts were not supplied; final locked verification covers both increments. Do not infer local results from a push.
+
+### Cross-engine test strategy
+
+- Default invocation runs the full suite against disposable migrated SQLite databases. Set `BINGO_TEST_POSTGRES_URL` to a dedicated PostgreSQL database named `bingo_test` to run portable integration tests against live PostgreSQL. A random per-test schema is created and dropped; the search path contains only that schema. Never use production credentials or databases. The role must be able to create schemas. Setup/connection/migration failures fail the test; there is no fallback to SQLite when PostgreSQL is selected.
+- SQLite-specific foreign-key PRAGMA and busy contention tests remain on SQLite in either mode. The receipt-rejection trigger test uses dialect-specific DDL to prove actual transaction rollback on both engines. Tests for schema drift, downgrade/re-upgrade, restart restoration, account preferences, owner scoping, duplicate command replay, competing draws/resets/deletes, and rollback reuse the same assertions on both engines.
+- CI retains SHA-256-compatible checkout and existing Windows/Ubuntu quality checks, and adds a PostgreSQL 17 service on an ephemeral Ubuntu runner. The service credentials are disposable test values, not production secrets. All jobs must pass before merge; main CI must pass before tagging. No new runtime dependency or migration is introduced.
+- SQLSTATE 40001 and 40P01 classification is tested with simulated exceptions; this does not prove a live server deadlock or serialization failure. Normal PostgreSQL READ COMMITTED concurrency is tested by the shared command suite. Load/latency, authentication and full security review remain later-phase responsibilities.
+
+### Preparation evidence
+
+Reconstructed Phase 0–2G implementation packages plus 2H test harness: 270 tests passed on Python 3.13.5 with warnings treated as errors; overall coverage 99% (844 statements, 5 missed; 190 branches, 5 partial). Game commands reached 99%. Four tests were added; expected full collection is 272. Two existing Hypothesis modules were not executed because Hypothesis is unavailable in this environment. Live PostgreSQL, Ruff, mypy and the exact locked dependency environment remain unverified here. Remaining uncovered paths are conditional-write failures and the live PostgreSQL engine branch; coverage is not a substitute for actual concurrency testing. No gameplay or schema implementation changed in 2H.
+
+### Local verification
+
+From the repository root after extracting 2H:
+
+```powershell
+uv lock
+uv lock --check
+uv sync --locked --dev
+uv run --locked ruff check . --fix
+uv run --locked ruff format .
+uv run --locked ruff check .
+uv run --locked ruff format --check .
+uv run --locked mypy
+uv run --locked alembic check
+uv run --locked pytest --cov=bingo_studio --cov-report=term-missing -W error
+```
+
+Optional local live PostgreSQL run (a dedicated server/database must already exist; replace the example test password):
+
+```powershell
+$env:BINGO_TEST_POSTGRES_URL = "postgresql+psycopg://bingo_test:TEST_PASSWORD@127.0.0.1:5432/bingo_test"
+uv run --locked pytest tests/integration -W error
+Remove-Item Env:BINGO_TEST_POSTGRES_URL
+```
+
+Local PostgreSQL installation is not required if the mandatory live PostgreSQL CI job passes. Never downgrade a real data-bearing database. The test migration downgrade only runs on disposable test schemas/files.
+
+### Exit gate
+
+- [ ] Full locked Windows local verification and migration consistency recorded.
+- [ ] All three PR CI jobs pass (Ubuntu SQLite, Windows SQLite, live PostgreSQL); record actual run links.
+- [ ] Review remaining coverage gaps for meaningful failure behavior; no arbitrary 100% coverage requirement.
+- [ ] Review ADR-0002, confirm Phase 2 requirements and update acceptance evidence and changelog with actual results.
+- [ ] Merge, verify main CI, tag and publish v0.3.0 pre-release only after acceptance.
+
+No deployment readiness claim is made. Phase 3 adds authentication, login sessions, password handling and enforced authenticated identity.

@@ -1,16 +1,12 @@
-"""Account and preference repositories against the actual migrated SQLite schema."""
+"""Account and preference repositories against the actual migrated database schema."""
 
-from pathlib import Path
 from uuid import uuid4
 
 import pytest
-from alembic import command
-from alembic.config import Config
 from sqlalchemy import delete, update
-from sqlalchemy.engine import URL
 
 from bingo_studio.domain.accounts import ACCENTS, Preferences, normalize_username
-from bingo_studio.infrastructure.db.connection import create_database_engine, create_session_factory
+from bingo_studio.infrastructure.db.connection import create_session_factory
 from bingo_studio.infrastructure.db.models import UserPreferenceRow, UserRow
 from bingo_studio.infrastructure.db.preference_repository import PreferenceRepository
 from bingo_studio.infrastructure.db.repository_errors import (
@@ -21,20 +17,12 @@ from bingo_studio.infrastructure.db.user_repository import UsernameConflict, Use
 
 # Deliberately non-production encoded placeholder: cryptographic validation is Phase 3.
 TEST_HASH = "$argon2id$v=19$m=19456,t=2,p=1$test-salt$test-hash"
-ROOT = Path(__file__).resolve().parents[2]
 
 
 @pytest.fixture
-def factory(tmp_path):
-    url = URL.create("sqlite", database=str(tmp_path / "accounts.db"))
-    config = Config(str(ROOT / "alembic.ini"))
-    config.attributes["database_url"] = url
-    command.upgrade(config, "head")
-    engine = create_database_engine(url)
-    try:
-        yield create_session_factory(engine)
-    finally:
-        engine.dispose()
+def factory(isolated_database):
+    _, engine, _ = isolated_database
+    return create_session_factory(engine)
 
 
 @pytest.mark.parametrize("raw,expected", [("  Alice_1 ", "alice_1"), ("BOB.X-9", "bob.x-9")])

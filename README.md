@@ -2,7 +2,7 @@
 
 A customizable, multi-user Bingo caller built with Python and FastAPI. The target is reliable game calling, persistent game sessions, private custom game libraries, and a responsive web interface.
 
-**Status:** Phase 2 persistence development, following the released v0.2.0 core engine. In-memory gameplay supports classic and custom definitions, shuffled rounds, call history, matrices, and exact snapshot restoration. The HTTP application still exposes only its liveness endpoint and documentation. The initial database schema and migrations are available; repository operations, authentication and the browser caller are not yet implemented. Local development only.
+**Status:** Phase 2 persistence (v0.3.0 candidate). The core engine, relational migrations, owner-scoped repositories and transactional draw/reset/delete commands are implemented. The HTTP application still exposes only its liveness endpoint and documentation. Authentication and the browser caller are not yet implemented; local development only. Live PostgreSQL acceptance is required before release.
 
 ## Local development
 

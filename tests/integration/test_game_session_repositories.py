@@ -1,14 +1,10 @@
-"""Real migrated SQLite databases; no mocked persistence or credentials."""
+"""Real migrated databases; no mocked persistence or credentials."""
 
-from pathlib import Path
 from random import Random
 from uuid import uuid4
 
 import pytest
-from alembic import command
-from alembic.config import Config
 from sqlalchemy import delete, select, update
-from sqlalchemy.engine import URL
 
 from bingo_studio.domain.games import GameColumn, GameDefinition, GameValidationError
 from bingo_studio.domain.rounds import Round
@@ -30,8 +26,6 @@ from bingo_studio.infrastructure.db.repository_errors import (
 )
 from bingo_studio.infrastructure.db.session_repository import GameSessionRepository
 
-ROOT = Path(__file__).resolve().parents[2]
-
 
 def custom(name="Friday APPLE"):
     return GameDefinition(
@@ -40,12 +34,8 @@ def custom(name="Friday APPLE"):
 
 
 @pytest.fixture
-def database(tmp_path):
-    url = URL.create("sqlite", database=str(tmp_path / "repo.db"))
-    config = Config(str(ROOT / "alembic.ini"))
-    config.attributes["database_url"] = url
-    command.upgrade(config, "head")
-    engine = create_database_engine(url)
+def database(isolated_database):
+    url, engine, _ = isolated_database
     factory = create_session_factory(engine)
     owner, other = uuid4(), uuid4()
     with factory.begin() as db:
@@ -60,10 +50,7 @@ def database(tmp_path):
                     created_at_us=1,
                 )
             )
-    try:
-        yield url, engine, factory, owner, other
-    finally:
-        engine.dispose()
+    return url, engine, factory, owner, other
 
 
 @pytest.fixture

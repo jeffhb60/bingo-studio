@@ -1,22 +1,18 @@
-"""Transaction, replay and race tests against migrated SQLite databases."""
+"""Transaction, replay and race tests against migrated databases."""
 
 from concurrent.futures import ThreadPoolExecutor
-from pathlib import Path
 from random import Random
 from threading import Barrier
 from uuid import uuid4
 
 import pytest
-from alembic import command
-from alembic.config import Config
 from sqlalchemy import event, select, text, update
-from sqlalchemy.engine import URL
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from bingo_studio.domain.rounds import RoundStatus
 from bingo_studio.domain.snapshots import restore_round
-from bingo_studio.infrastructure.db.connection import create_database_engine, create_session_factory
+from bingo_studio.infrastructure.db.connection import create_session_factory
 from bingo_studio.infrastructure.db.game_commands import (
     MAX_REVISION,
     ConcurrentWriteConflict,
@@ -33,27 +29,19 @@ from bingo_studio.infrastructure.db.repository_errors import (
 from bingo_studio.infrastructure.db.session_repository import GameSessionRepository
 from bingo_studio.infrastructure.db.user_repository import UserRepository
 
-ROOT = Path(__file__).resolve().parents[2]
 TEST_HASH = "$argon2id$v=19$m=19456,t=2,p=1$test-salt$test-hash"
 
 
 @pytest.fixture
-def setup(tmp_path):
-    url = URL.create("sqlite", database=str(tmp_path / "commands.db"))
-    config = Config(str(ROOT / "alembic.ini"))
-    config.attributes["database_url"] = url
-    command.upgrade(config, "head")
-    engine = create_database_engine(url)
+def setup(isolated_database):
+    _, engine, _ = isolated_database
     factory = create_session_factory(engine)
     with factory.begin() as db:
         owner = UserRepository(db).create("alice", TEST_HASH).user_id
         other = UserRepository(db).create("bobby", TEST_HASH).user_id
         version = GameDefinitionRepository(db).seed_classic()
         saved = GameSessionRepository(db).create(owner, version.version_id, rng=Random(5))
-    try:
-        yield factory, owner, other, saved, engine
-    finally:
-        engine.dispose()
+    return factory, owner, other, saved, engine
 
 
 def read(factory, owner, session_id):
@@ -333,6 +321,7 @@ def test_clear_selected_rolls_back_if_one_stale(setup):
         commands.delete(owner, sid, 0)
 
 
+@pytest.mark.sqlite_only
 def test_sqlite_busy_is_retryable_with_same_request(setup):
     factory, owner, _, saved, engine = setup
     sid = saved.summary.session_id
@@ -413,13 +402,29 @@ def test_database_rejected_receipt_rolls_back_actual_writes(setup):
     factory, owner, _, saved, engine = setup
     sid = saved.summary.session_id
     request = uuid4()
+    postgres = engine.dialect.name == "postgresql"
     with engine.begin() as conn:
-        conn.execute(
-            text("""
-            CREATE TRIGGER reject_test_receipt BEFORE INSERT ON command_receipts
-            BEGIN SELECT RAISE(ABORT, 'test receipt rejection'); END
-        """)
-        )
+        if postgres:
+            conn.execute(
+                text("""
+                CREATE FUNCTION reject_test_receipt() RETURNS trigger LANGUAGE plpgsql AS $$
+                BEGIN RAISE EXCEPTION 'test receipt rejection' USING ERRCODE = '23514'; END;
+                $$
+            """)
+            )
+            conn.execute(
+                text("""
+                CREATE TRIGGER reject_test_receipt BEFORE INSERT ON command_receipts
+                FOR EACH ROW EXECUTE FUNCTION reject_test_receipt()
+            """)
+            )
+        else:
+            conn.execute(
+                text("""
+                CREATE TRIGGER reject_test_receipt BEFORE INSERT ON command_receipts
+                BEGIN SELECT RAISE(ABORT, 'test receipt rejection'); END
+            """)
+            )
     try:
         with pytest.raises(IntegrityError):
             GameCommands(factory).draw(owner, sid, 0, request)
@@ -427,7 +432,11 @@ def test_database_rejected_receipt_rolls_back_actual_writes(setup):
         assert receipts(factory) == []
     finally:
         with engine.begin() as conn:
-            conn.execute(text("DROP TRIGGER reject_test_receipt"))
+            if postgres:
+                conn.execute(text("DROP TRIGGER reject_test_receipt ON command_receipts"))
+                conn.execute(text("DROP FUNCTION reject_test_receipt()"))
+            else:
+                conn.execute(text("DROP TRIGGER reject_test_receipt"))
     assert GameCommands(factory).draw(owner, sid, 0, request).revision == 1
 
 

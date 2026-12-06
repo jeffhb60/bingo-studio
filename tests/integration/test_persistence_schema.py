@@ -1,4 +1,4 @@
-"""Exercise the frozen migration, ORM mapping and actual SQLite constraints."""
+"""Exercise the frozen migration, ORM mapping and actual database constraints."""
 
 from io import StringIO
 from pathlib import Path
@@ -9,7 +9,6 @@ import pytest
 from alembic import command
 from alembic.config import Config
 from sqlalchemy import delete, inspect, select, text
-from sqlalchemy.engine import URL
 from sqlalchemy.exc import IntegrityError
 
 from bingo_studio.domain.rounds import Round
@@ -42,15 +41,9 @@ def migration_config(url, output_buffer=None):
 
 
 @pytest.fixture
-def migrated_database(tmp_path):
-    url = URL.create("sqlite", database=str(tmp_path / "test.db"))
-    config = migration_config(url)
-    command.upgrade(config, "head")
-    engine = create_database_engine(url)
-    try:
-        yield engine, config
-    finally:
-        engine.dispose()
+def migrated_database(isolated_database):
+    _, engine, config = isolated_database
+    return engine, config
 
 
 @pytest.fixture
@@ -142,6 +135,7 @@ def test_migration_matches_metadata_and_downgrade(migrated_database):
     command.check(config)
 
 
+@pytest.mark.sqlite_only
 def test_sqlite_foreign_keys_enabled_on_each_connection(migrated_database):
     engine, _ = migrated_database
     with engine.connect() as first, engine.connect() as second:

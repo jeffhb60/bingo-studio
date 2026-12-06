@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "bingo-studio"
-version = "0.2.0"
+version = "0.3.0"
 description = "A customizable, multi-user Bingo caller."
 readme = "README.md"
 requires-python = ">=3.13,<3.14"
@@ -48,6 +48,7 @@ files = ["src"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra --strict-config --strict-markers"
+markers = ["sqlite_only: requires SQLite-specific behavior"]
 
 [tool.coverage.run]
 branch = true

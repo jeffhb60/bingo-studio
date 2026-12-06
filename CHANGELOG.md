@@ -20,6 +20,10 @@
 - Translate known database contention into retryable conflicts; roll back command state and receipts together on failure.
 - Add SQLite concurrency, replay, rollback, privacy and revision-limit integration tests (Phase 2G). Live PostgreSQL and locked acceptance remain pending.
 
+- Add live PostgreSQL acceptance job alongside Ubuntu and Windows SQLite checks; reuse migration, repository, rollback and concurrency tests against both engines.
+- Isolate each PostgreSQL test in its own disposable schema; preserve SQLite-specific checks and test database-enforced receipt failures on both engines.
+- Add backend-selection and SQLSTATE classification regression tests; require warning-free CI. Bump package metadata to 0.3.0; regenerate the lockfile and verify all acceptance gates before release.
+
 ## 0.2.0 — 2026-12-05
 
 - Add immutable game definitions, column models, and positional call identity (Phase 1A).
