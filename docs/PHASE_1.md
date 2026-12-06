@@ -52,6 +52,31 @@ Reference: FR-03, FR-05, NFR-01, NFR-07 and the Round contract in `docs/ARCHITEC
 - [ ] Generated custom games satisfy the same invariants (Hypothesis).
 - [ ] Run all locked local quality checks and full CI before Phase 1 acceptance.
 
+## Increment 1D–1F local verification
+
+- Local Windows verification: 83 tests passed (including Hypothesis), 99% overall coverage; deck and round modules at 100%. Ruff formatting and mypy passed; lock and lint checks passed. Commit `633eb27` on the Phase 1 branch.
+- Full phase CI remains pending. Existing Starlette TestClient deprecation warning remains non-blocking.
+
+## Increment 1G–1H: verification matrix and internal snapshots
+
+Reference: FR-04, FR-06, NFR-07 and the Round contract in `docs/ARCHITECTURE.md`.
+
+- `build_call_matrix(state)` returns five frozen `MatrixColumn` projections with positional index, heading, and ordered `MatrixCell` tuples. Each cell contains its positional `Call` and `drawn`/`latest` booleans. The matrix follows definition order, supports uneven columns, and exposes no future draw order. It is not a player-card or winner validator.
+- `serialize_round(state)` produces a detached JSON-compatible dictionary for trusted internal persistence. Version 1 contains exactly `schema_version` (integer 1), `definition` (name, word, ordered columns and free_center), `deck` (ordered list of column/value objects), and `cursor` (integer count of calls drawn). History, status, current/previous and statistics are derived, never stored redundantly.
+- `restore_round(data)` validates decoded snapshot objects, rejects unsupported versions, missing/extra fields, noncanonical definitions/calls, invalid cursor types/bounds and nonpermutation decks. Unlike legacy definition import, snapshot restoration requires canonical normalized data. It constructs a `DrawDeck` directly without shuffling, so restoration preserves the exact remaining sequence.
+- Snapshots contain the secret future draw order. Never send them to browser clients, expose them in API responses or log them. Validation errors do not include private call values. Structural validation detects invalid state, not malicious replacement with another valid state; persistence access control and integrity remain later concerns.
+- No session IDs, ownership, revisions, timestamps, database storage, migration or HTTP changes. JSON parsing, size limits and durable storage are boundary concerns; this increment works on decoded data only. No new dependencies.
+
+### Increment 1G–1H acceptance
+
+- [ ] Matrix contains every positional call in definition order at every cursor; exactly one latest marker after the first draw.
+- [ ] Repeated headings and values are independent; uneven columns and reset are supported.
+- [ ] Changing future deck order without changing history cannot change the public matrix.
+- [ ] JSON round-trips preserve the immutable definition, exact deck, cursor, history, status and remaining draws for ready, active and exhausted rounds.
+- [ ] Restore does not shuffle or share mutable input containers.
+- [ ] Invalid/noncanonical snapshot data and unsupported versions fail with `SnapshotValidationError`.
+- [ ] All locked quality checks and regression tests pass locally; full CI passes before phase acceptance.
+
 ## Next
 
-1G–1H: matrix and versioned snapshot validation. 1I: full phase acceptance, additional regression/property tests as needed, version and lockfile update. Do not tag v0.2.0 until all Phase 1 subphases are accepted.
+1I: full phase acceptance, additional regression/property tests as needed, version and lockfile update. Do not tag v0.2.0 until all Phase 1 subphases are accepted.

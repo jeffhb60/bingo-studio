@@ -11,7 +11,11 @@
 - Add immutable round transitions, reset and exhaustion behavior (Phase 1E).
 - Derive chronological history, current and previous calls, lifecycle status and progress statistics (Phase 1F).
 - Add deterministic lifecycle, validation and Hypothesis-generated custom-game tests.
-- Phase 1D–1F locked local checks and full Phase 1 CI remain pending.
+- Verify Phase 1D–1F locally: 83 tests passed including Hypothesis, 99% overall coverage, locked checks passed.
+- Add immutable call matrix with positional drawn/latest markers and no future order disclosure (Phase 1G).
+- Add canonical versioned internal round snapshots and exact no-reshuffle restoration (Phase 1H).
+- Add matrix and snapshot regression tests covering all cursors, custom games, invalid snapshots and future-order privacy.
+- Phase 1G–1H locked local checks and full Phase 1 CI remain pending.
 
 ## 0.1.0 — 2026-12-05
 
