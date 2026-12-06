@@ -1,0 +1,1 @@
+"""Bingo Studio application package."""
