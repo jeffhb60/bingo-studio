@@ -1,6 +1,13 @@
 # Changelog
 
-## Unreleased — planned 0.2.0
+## Unreleased — planned 0.3.0
+
+- Introduce SQLAlchemy persistence models, explicit engine/session factories, and SQLite foreign-key enforcement.
+- Add initial Alembic revision 0001 for seven relational tables and portable constraints.
+- Add SQLite migration and schema integration tests, plus offline PostgreSQL DDL verification.
+- Record schema and transaction decisions in ADR-0002; repository operations and live PostgreSQL verification remain pending.
+
+## 0.2.0 — 2026-12-05
 
 - Add immutable game definitions, column models, and positional call identity (Phase 1A).
 - Provide a built-in classic 75-number Bingo definition (Phase 1B).
@@ -20,7 +27,8 @@
 - Add generated snapshot restoration tests with mixed text/numeric calls, varying cursors and seeds.
 - Replace deprecated development-only HTTPX TestClient dependency with HTTPX2; preserve existing integration tests.
 - Bump package metadata to 0.2.0 and update the README, testing guidance and Phase 1 acceptance record.
-- Final locked installation, full test suite, warning-free verification, CI and release acceptance remain pending.
+- Local Windows evidence: 148 tests passed, 100% statement/branch coverage, and warnings-as-errors passed after HTTPX2 migration.
+- PR CI and main CI succeeded; v0.2.0 pre-release published (December 5 local time, December 6 UTC).
 
 ## 0.1.0 — 2026-12-05
 
