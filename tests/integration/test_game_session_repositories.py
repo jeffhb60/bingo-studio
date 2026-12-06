@@ -50,10 +50,16 @@ def database(tmp_path):
     owner, other = uuid4(), uuid4()
     with factory.begin() as db:
         for identity, name in [(owner, "owner"), (other, "other")]:
-            db.add(UserRow(
-                id=identity, username=name, username_key=name,
-                password_hash="test-only", enabled=True, created_at_us=1,
-            ))
+            db.add(
+                UserRow(
+                    id=identity,
+                    username=name,
+                    username_key=name,
+                    password_hash="test-only",
+                    enabled=True,
+                    created_at_us=1,
+                )
+            )
     try:
         yield url, engine, factory, owner, other
     finally:
@@ -115,8 +121,11 @@ def test_invalid_definition_does_not_create_library(database):
 def test_corrupt_definition_fails_closed(saved_session):
     factory, owner, _, version, _ = saved_session
     with factory.begin() as db:
-        db.execute(update(GameVersionRow).where(GameVersionRow.id == version.version_id)
-                   .values(definition_data={"private": "secret"}))
+        db.execute(
+            update(GameVersionRow)
+            .where(GameVersionRow.id == version.version_id)
+            .values(definition_data={"private": "secret"})
+        )
     with factory() as db, pytest.raises(PersistenceIntegrityError, match="invalid") as error:
         GameDefinitionRepository(db).get_version(owner, version.version_id)
     assert "secret" not in str(error.value)
@@ -127,8 +136,11 @@ def test_noncanonical_definition_fails_closed(saved_session):
     data = dict(serialize_definition(version.definition))
     data["name"] = "  Friday APPLE  "
     with factory.begin() as db:
-        db.execute(update(GameVersionRow).where(GameVersionRow.id == version.version_id)
-                   .values(definition_data=data))
+        db.execute(
+            update(GameVersionRow)
+            .where(GameVersionRow.id == version.version_id)
+            .values(definition_data=data)
+        )
     with factory() as db, pytest.raises(PersistenceIntegrityError, match="canonical"):
         GameDefinitionRepository(db).get_version(owner, version.version_id)
 
@@ -137,8 +149,11 @@ def test_seed_detects_corrupt_shared_library(database):
     _, _, factory, _, _ = database
     with factory.begin() as db:
         classic = GameDefinitionRepository(db).seed_classic()
-        db.execute(update(GameVersionRow).where(GameVersionRow.id == classic.version_id)
-                   .values(definition_data=dict(serialize_definition(custom()))))
+        db.execute(
+            update(GameVersionRow)
+            .where(GameVersionRow.id == classic.version_id)
+            .values(definition_data=dict(serialize_definition(custom())))
+        )
     with factory() as db, pytest.raises(PersistenceIntegrityError, match="inconsistent"):
         GameDefinitionRepository(db).seed_classic()
 
@@ -279,11 +294,14 @@ def test_corrupt_round_fails_closed(saved_session, kind):
         if kind == "missing_round":
             db.execute(delete(GameRoundRow).where(GameRoundRow.id == saved.round_id))
         else:
-            data = {} if kind == "invalid_snapshot" else dict(
-                serialize_round(Round.start(standard_bingo()))
+            data = (
+                {}
+                if kind == "invalid_snapshot"
+                else dict(serialize_round(Round.start(standard_bingo())))
             )
-            db.execute(update(GameRoundRow).where(GameRoundRow.id == saved.round_id)
-                       .values(snapshot=data))
+            db.execute(
+                update(GameRoundRow).where(GameRoundRow.id == saved.round_id).values(snapshot=data)
+            )
     with factory() as db, pytest.raises(PersistenceIntegrityError):
         GameSessionRepository(db).get(owner, saved.summary.session_id)
 
@@ -292,8 +310,11 @@ def test_corrupt_cross_owner_session_fails_closed(saved_session):
     factory, owner, other, _, saved = saved_session
     with factory.begin() as db:
         inaccessible = GameDefinitionRepository(db).create_private(other, custom())
-        db.execute(update(GameSessionRow).where(GameSessionRow.id == saved.summary.session_id)
-                   .values(version_id=inaccessible.version_id))
+        db.execute(
+            update(GameSessionRow)
+            .where(GameSessionRow.id == saved.summary.session_id)
+            .values(version_id=inaccessible.version_id)
+        )
     with factory() as db, pytest.raises(PersistenceIntegrityError, match="unavailable"):
         GameSessionRepository(db).get(owner, saved.summary.session_id)
 
@@ -305,10 +326,16 @@ def test_active_round_is_highest_round_number(saved_session):
     next_id = uuid4()
     with factory.begin() as db:
         # Simulate a future reset command; the repository reads the latest round.
-        db.add(GameRoundRow(
-            id=next_id, session_id=sid, round_number=2,
-            snapshot=dict(serialize_round(state)), created_at_us=2, updated_at_us=2,
-        ))
+        db.add(
+            GameRoundRow(
+                id=next_id,
+                session_id=sid,
+                round_number=2,
+                snapshot=dict(serialize_round(state)),
+                created_at_us=2,
+                updated_at_us=2,
+            )
+        )
         db.execute(update(GameSessionRow).where(GameSessionRow.id == sid).values(revision=1))
     with factory() as db:
         restored = GameSessionRepository(db).get(owner, sid)

@@ -10,7 +10,11 @@
 - Add owner-scoped game definition/version repositories with trusted classic seeding and append-only versions (2D).
 - Add version-pinned sessions, exact round restoration, forward-only revision-checked checkpoints, scoped list and delete operations (2E).
 - Reuse canonical definition encoding between version rows and v1 round snapshots; snapshot format unchanged.
-- Add real migrated SQLite integration tests for repository isolation, restart recovery, rollback and corrupt state rejection. Locked verification of 2D–2E remains pending; full concurrency and idempotency remain in 2G.
+- Add real migrated SQLite integration tests for repository isolation, restart recovery, rollback and corrupt state rejection. Full concurrency and idempotency remain in 2G.
+- Verify Phase 2D–2E locally: 183 tests passed without warnings, 99% overall coverage, Ruff and mypy passed; no schema drift.
+- Add normalized account identities, trusted user storage, atomic default preferences and enabled flag updates (2F).
+- Preserve legacy preference defaults, accents and validation; add owner-scoped preference reads and replacements.
+- Add account/preference integration and validation tests; authentication and password hashing remain deferred to Phase 3. Locked 2F verification remains pending.
 
 ## 0.2.0 — 2026-12-05
 

@@ -43,8 +43,7 @@ def serialize_definition(definition: GameDefinition) -> DefinitionData:
         "name": definition.name,
         "word": definition.word,
         "columns": [
-            {"letter": column.letter, "items": list(column.items)}
-            for column in definition.columns
+            {"letter": column.letter, "items": list(column.items)} for column in definition.columns
         ],
         "free_center": definition.free_center,
     }

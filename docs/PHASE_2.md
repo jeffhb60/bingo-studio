@@ -87,8 +87,36 @@ Python 3.13.5, SQLAlchemy 2.0.50 and Alembic 1.18.4: all 18 new repository integ
 - [ ] Locked local lint, format, typing, full regression suite and warnings-as-errors pass.
 - [ ] Live PostgreSQL and concurrent command/retry tests in 2G–2H remain mandatory.
 
+## Increment 2D–2E local verification
+
+User-reported locked Windows verification: 183 tests passed with warnings as errors in 28.78 seconds, 99% overall coverage, Ruff and mypy passed, Alembic reported no schema drift. The user reported committing/pushing; remote inspection during 2F preparation still returned 2A–2C commit `9c4aa82`, so confirm the 2D–2E commit before installing 2F. Live PostgreSQL remains pending.
+
+## Increment 2F: account and preference repositories
+
+Reference: FR-07, FR-08, FR-10, NFR-03 and NFR-07. This increment preserves the legacy username and appearance policies from `bingo/auth.py` and `bingo/storage.py` in the original repository.
+
+- `normalize_username` trims and lowercases ASCII usernames; length 3–40, initial letter, remaining letters, digits, dot, underscore or hyphen. The canonical normalized value is used for both stored username and unique username key. Sequential duplicates raise `UsernameConflict`; concurrent duplicates are rejected by the database unique constraint or contention handling. Roll back a failed transaction; no public registration endpoint.
+- `Preferences` is an immutable validated domain value. Defaults: Bingo Studio, Your game night, made simple., lime, history limit 5. Title 1–60 and tagline 1–140 trimmed characters; embedded NUL rejected on both engines. Allowed accents: lime, sky, rose, violet, amber. History limit is a strict integer from 0 to 50 (booleans rejected).
+- `UserRepository(db)` is a trusted host-side adapter with `create`, `get`, `find_by_username`, `list_accounts`, `credentials`, and `set_enabled`. Creation inserts a user and default preferences in one caller-controlled transaction. Account records exclude password hashes; the explicit internal credential record hides its hash from repr but must never be serialized or logged. Account disable/enable stores the flag only; enforcement, credential changes and session revocation belong to Phase 3.
+- Creation accepts a precomputed encoded Argon2id hash from a trusted caller. Its prefix/ASCII/length guard rejects obvious plaintext but does not validate the actual PHC encoding or prove that a hash is valid. Phase 3 must generate and verify genuine Argon2id hashes, validate their parameters, manage credential updates and implement authentication; tests use nonproduction placeholder hashes. Never pass a raw password to this repository.
+- `PreferenceRepository(db).get(owner_id)` and `.replace(owner_id, preferences)` scope each operation to a trusted actor UUID. A missing user produces `RecordNotFound`; missing preferences for an existing user or corrupt persisted settings produce `PersistenceIntegrityError`. Preferences are replaced as a whole; concurrent updates are last-writer-wins. Actor UUIDs are not authentication: services must supply authenticated identities, never untrusted owner parameters. Administrative user methods are not user-facing endpoints.
+- No independent commits, ORM rows in return values, schema changes, migrations, or new dependencies. Roll back failed operations and report success only after the surrounding transaction commits. No login, registration, password hashing, session revocation or authorization enforcement added in this increment.
+
+### Preparation evidence
+
+Python 3.13.5: 50 new tests passed, and 231 combined deterministic tests passed with warnings treated as errors. Overall measured coverage 99%; accounts, user repository and preference repository each 100%. Two Hypothesis modules were excluded because Hypothesis is unavailable in preparation. Expected full locked suite: 233 tests. Ruff, mypy, exact locked dependencies and live PostgreSQL remain unverified in this environment.
+
+### Acceptance checklist
+
+- [ ] User and defaults persist atomically; creation rollback removes both.
+- [ ] Username normalization, unique identity, account lookups, enabled flag and input validation tested.
+- [ ] Preferences retain legacy defaults, validate limits and accents, and remain scoped to each owner.
+- [ ] Account results exclude credential data; internal credential access is separate; malformed storage fails closed.
+- [ ] Rollback, missing-record and corrupt-record behavior exercised against migrated SQLite.
+- [ ] Locked lint, format, typing, migration check and full warnings-as-errors suite pass; commit and push.
+- [ ] Live PostgreSQL integration and concurrent transaction tests before final acceptance.
+
 ## Remaining increments
 
-- 2F: User and preferences repositories; normalization and validation. Authentication is Phase 3.
 - 2G: Atomic draw/reset/delete, revision compare-and-swap, idempotency receipts, rollback and concurrency; no partial successful writes.
 - 2H: Live SQLite and PostgreSQL integration/CI, migrations and regression evidence, documentation, version 0.3.0 and release acceptance.
