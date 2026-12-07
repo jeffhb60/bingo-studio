@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased — 0.5.0 release candidate
+## Unreleased — planned 0.6.0
+
+- Establish a dark-first, accessible design-token and component foundation with all five supported accents, a standalone responsive component specimen and contrast regression tests (5A). No live UI routes yet.
+
+## 0.5.0 — 2026-12-06
 
 - Define application-owned authenticated game library, session and preference ports, immutable result contracts and operation errors (4A).
 - Retain existing transaction and authorization behavior; no gameplay HTTP routes or schema changes.
@@ -24,7 +28,7 @@
 - Add a disposable Swagger smoke guide and OpenAPI contract regression tests; leave runtime routes and security unchanged.
 
 - Add portable HTTP release-gate tests for restart persistence, exact receipt replay, concurrent duplicate and competing draws, password-change revocation and exhausted rounds (4H).
-- Align package and OpenAPI versions at 0.5.0; no new schema or dependencies. Final locked local checks and all three CI jobs remain required before publishing.
+- Align package and OpenAPI versions at 0.5.0; no new schema or dependencies. PR and merged-main CI passed all three jobs; see Phase 4 release evidence. Real browser smoke testing was not independently verified.
 
 ## 0.4.0 — 2026-12-06
 

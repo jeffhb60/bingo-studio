@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en" data-accent="lime">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bingo Studio — Phase 5A design preview</title>
+  <link rel="stylesheet" href="../src/bingo_studio/web/static/design.css">
+</head>
+<body>
+<a class="bs-skip" href="#main">Skip to main content</a>
+<header class="bs-container bs-row">
+  <strong>BINGO STUDIO</strong><span class="bs-muted">Design preview · v0.6.0 direction</span>
+</header>
+<main class="bs-container bs-stack" id="main" tabindex="-1">
+  <section class="bs-stack" aria-labelledby="intro">
+    <p class="bs-kicker">Your game control center</p>
+    <h1 id="intro">Bingo, without the clutter.</h1>
+    <p class="bs-muted">A static component specimen. All game data is fictional; buttons are visual samples, not live commands.</p>
+    <div class="bs-row"><a class="bs-button bs-button-primary" href="#caller">Caller specimen</a><a class="bs-button" href="#components">Component specimens</a></div>
+  </section>
+  <section class="bs-panel bs-stack" id="caller" aria-labelledby="caller-title">
+    <div class="bs-row"><p class="bs-kicker">Game in progress</p><span class="bs-muted">Round 1 · Example</span></div>
+    <h2 id="caller-title">Classic Bingo</h2>
+    <div class="bs-call-stage bs-stack">
+      <p class="bs-muted">Previous: B-7</p>
+      <p class="bs-kicker">Current call</p><p class="bs-current-call">N-42</p>
+      <p class="bs-muted">One call at a time. No repeats.</p>
+      <div class="bs-row bs-center"><button class="bs-button bs-button-primary" type="button">Draw next call (sample)</button></div>
+    </div>
+    <div class="bs-grid"><div><p class="bs-stat">13</p><p class="bs-muted">Called</p></div><div><p class="bs-stat">62</p><p class="bs-muted">Remaining</p></div><div><p class="bs-stat">75</p><p class="bs-muted">Total</p></div></div>
+    <label for="progress">13 of 75 calls (17%)</label><progress class="bs-progress" id="progress" value="13" max="75">13 of 75</progress>
+  </section>
+  <section class="bs-panel bs-stack" aria-labelledby="matrix-title">
+    <h2 id="matrix-title">Call matrix specimen</h2><p class="bs-muted">Excerpt only. Drawn and Latest labels distinguish states without color. Position identifies each column.</p>
+    <div class="bs-matrix">
+      <section class="bs-matrix-column" aria-label="Column 1, B"><h3 class="bs-matrix-heading">B</h3>
+        <div class="bs-cell"><strong>6</strong><span class="bs-cell-state">Not drawn</span></div>
+        <div class="bs-cell bs-cell-drawn"><strong>7</strong><span class="bs-cell-state">Drawn</span></div>
+        <div class="bs-cell"><strong>8</strong><span class="bs-cell-state">Not drawn</span></div>
+      </section>
+      <section class="bs-matrix-column" aria-label="Column 2, I"><h3 class="bs-matrix-heading">I</h3>
+        <div class="bs-cell"><strong>20</strong><span class="bs-cell-state">Not drawn</span></div>
+        <div class="bs-cell bs-cell-drawn"><strong>21</strong><span class="bs-cell-state">Drawn</span></div>
+        <div class="bs-cell"><strong>22</strong><span class="bs-cell-state">Not drawn</span></div>
+      </section>
+      <section class="bs-matrix-column" aria-label="Column 3, N"><h3 class="bs-matrix-heading">N</h3>
+        <div class="bs-cell"><strong>41</strong><span class="bs-cell-state">Not drawn</span></div>
+        <div class="bs-cell bs-cell-drawn bs-cell-latest"><strong>42</strong><span class="bs-cell-state">Latest</span></div>
+        <div class="bs-cell"><strong>43</strong><span class="bs-cell-state">Not drawn</span></div>
+      </section>
+      <section class="bs-matrix-column" aria-label="Column 4, G"><h3 class="bs-matrix-heading">G</h3>
+        <div class="bs-cell"><strong>50</strong><span class="bs-cell-state">Not drawn</span></div>
+        <div class="bs-cell bs-cell-drawn"><strong>51</strong><span class="bs-cell-state">Drawn</span></div>
+        <div class="bs-cell"><strong>52</strong><span class="bs-cell-state">Not drawn</span></div>
+      </section>
+      <section class="bs-matrix-column" aria-label="Column 5, O"><h3 class="bs-matrix-heading">O</h3>
+        <div class="bs-cell"><strong>65</strong><span class="bs-cell-state">Not drawn</span></div>
+        <div class="bs-cell"><strong>66</strong><span class="bs-cell-state">Not drawn</span></div>
+        <div class="bs-cell"><strong>67</strong><span class="bs-cell-state">Not drawn</span></div>
+      </section>
+    </div>
+  </section>
+  <section class="bs-panel bs-stack" id="components" aria-labelledby="component-title">
+    <h2 id="component-title">Component specimens</h2>
+    <div class="bs-row"><button class="bs-button" type="button">Secondary</button><button class="bs-button bs-button-danger" type="button">Delete (sample)</button><button class="bs-button" type="button" disabled>Exhausted</button></div>
+    <div class="bs-field"><label for="title">Site title</label><input id="title" value="Bingo Studio" maxlength="60"></div>
+    <div class="bs-field"><label for="invalid">Example invalid field</label><input id="invalid" aria-invalid="true" aria-describedby="invalid-help"><p id="invalid-help">Enter a nonblank value.</p></div>
+    <div class="bs-notice"><strong>Saved</strong> — your game can be resumed.</div>
+    <div class="bs-notice bs-notice-warning"><strong>Conflict</strong> — refresh the game before taking a new action.</div>
+    <div class="bs-notice bs-notice-error"><strong>Session expired</strong> — sign in again.</div>
+    <h3>Personal accent choices</h3><div class="bs-grid bs-accent-grid">
+      <div data-accent="lime" class="bs-accent-sample">Lime</div><div data-accent="sky" class="bs-accent-sample">Sky</div><div data-accent="rose" class="bs-accent-sample">Rose</div><div data-accent="violet" class="bs-accent-sample">Violet</div><div data-accent="amber" class="bs-accent-sample">Amber</div>
+    </div>
+    <h3>Long text call</h3><p class="bs-current-call bs-current-call-text">A: Supercalifragilisticexpialidocious</p>
+  </section>
+</main>
+<footer class="bs-container bs-muted">Static design specimen · No account or database connection.</footer>
+</body>
+</html>

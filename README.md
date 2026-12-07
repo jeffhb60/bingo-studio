@@ -2,7 +2,7 @@
 
 A customizable, multi-user Bingo caller built with Python and FastAPI. The target is reliable game calling, persistent game sessions, private custom game libraries, and a responsive web interface.
 
-**Status:** Phase 4 release candidate (v0.5.0). The versioned authentication, gameplay and preference API is implemented; final locked local checks and Windows/Linux SQLite and live PostgreSQL 17 CI are required before release. The visual browser caller remains Phase 5 work. Local development only; do not deploy publicly.
+**Status:** Phase 5 visual interface development following the v0.5.0 pre-release. The versioned API passed Windows/Linux SQLite and live PostgreSQL 17 CI on PR and merged main. The standalone design specimen is not a live browser caller. Local development only; do not deploy publicly.
 
 ## Local development
 
@@ -54,6 +54,10 @@ The authentication endpoints are available under `/api/v1/auth` with interactive
 ## Gameplay API development
 
 See the [API guide](docs/API.md) for all 18 operations, strict request/response contracts, cookie and CSRF requirements, error codes, and a disposable local Swagger gameplay walkthrough. Shared classic Bingo must be explicitly seeded after migration. The API preserves version-pinned sessions and exact draw/reset receipt replay. The actual visual caller is not implemented yet.
+
+## Visual design development
+
+Open [the static component preview](docs/design-preview.html) locally in a browser after cloning the repository. It uses synthetic data and does not call the API. See [Phase 5](docs/PHASE_5.md) for design tokens, accessibility targets and planned screen behavior. Live browser routes start in later increments.
 
 ## Verification
 
