@@ -2,7 +2,7 @@
 
 A customizable, multi-user Bingo caller built with Python and FastAPI. The target is reliable game calling, persistent game sessions, private custom game libraries, and a responsive web interface.
 
-**Status:** Phase 5 visual interface development following the v0.5.0 pre-release. The versioned API passed Windows/Linux SQLite and live PostgreSQL 17 CI on PR and merged main. The standalone design specimen is not a live browser caller. Local development only; do not deploy publicly.
+**Status:** Phase 5 visual interface development following the v0.5.0 pre-release. The versioned API passed Windows/Linux SQLite and live PostgreSQL 17 CI on PR and merged main. The public HTML layout is served at `/`; login and live gameplay screens are still upcoming. Local development only; do not deploy publicly.
 
 ## Local development
 
@@ -57,7 +57,7 @@ See the [API guide](docs/API.md) for all 18 operations, strict request/response 
 
 ## Visual design development
 
-Open [the static component preview](docs/design-preview.html) locally in a browser after cloning the repository. It uses synthetic data and does not call the API. See [Phase 5](docs/PHASE_5.md) for design tokens, accessibility targets and planned screen behavior. Live browser routes start in later increments.
+Open [the static component preview](docs/design-preview.html) locally in a browser after cloning the repository. It uses synthetic data and does not call the API. See [Phase 5](docs/PHASE_5.md) for design tokens, accessibility targets and planned screen behavior. Start the development server as above and visit http://127.0.0.1:8000/ for the responsive public layout. The layout uses local stylesheets and Jinja templates; it does not read private data or initiate gameplay. For later authenticated workflows, use the exact local origin and disposable database configuration in [API guide](docs/API.md).
 
 ## Verification
 

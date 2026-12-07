@@ -4,6 +4,8 @@
 
 - Establish a dark-first, accessible design-token and component foundation with all five supported accents, a standalone responsive component specimen and contrast regression tests (5A). No live UI routes yet.
 
+- Serve a public responsive HTML shell using reusable autoescaped Jinja templates and package-local CSS, with semantic landmarks, keyboard navigation and restrictive page headers (5B). Add the direct Jinja2 dependency and layout regression tests; private APIs are unchanged.
+
 ## 0.5.0 — 2026-12-06
 
 - Define application-owned authenticated game library, session and preference ports, immutable result contracts and operation errors (4A).

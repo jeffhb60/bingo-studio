@@ -25,6 +25,7 @@ from bingo_studio.web.auth_routes import auth_router
 from bingo_studio.web.auth_security import AttemptLimiter, AuthHttpSettings
 from bingo_studio.web.browser_security import BrowserSecurity
 from bingo_studio.web.game_routes import game_router
+from bingo_studio.web.ui_routes import install_ui
 
 
 def create_app(
@@ -83,5 +84,6 @@ def create_app(
     def health() -> dict[str, str]:
         return {"status": "ok"}
 
+    install_ui(application)
     install_api_documentation(application, config)
     return application

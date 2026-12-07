@@ -50,3 +50,25 @@ Architecture: Jinja for HTML layout, same-origin limited JavaScript for interact
 - [ ] Review static visual direction, all accents and narrow layout on actual browser.
 - [ ] Run locked lint after formatting, format check, strict mypy, Alembic current/check and complete warnings-as-errors suite; commit and push.
 - [ ] Preserve prior API security and regression evidence; test actual browser workflows and supported devices at 5I before release.
+
+## 5B — Responsive application layout
+
+Preparation baseline: the published main commit above and the exact delivered 5A package. The Phase 5 feature branch was not found on GitHub when inspected; local 5A completion and formatting are not independently verified. Apply only after installing and committing 5A on a clean feature branch. No remote edits.
+
+- Add direct runtime dependency `jinja2>=3.1.6,<4`; regenerate `uv.lock` on the actual checkout without upgrading unrelated dependencies. The package remains at 0.5.0. Jinja uses package-local templates, automatic escaping (including attribute contexts for quoted text), and strict undefined variables. No `safe` filter or user-provided markup. CSS accent remains a fixed trusted default at this increment; later authenticated pages must use only allowed accent names, not arbitrary CSS. No new database migration.
+- Mount `/assets` from the package static directory only (no symlink following). Serve `GET /` as a public, read-only, synthetic shell, excluded from OpenAPI. It performs no authentication, database lookup, mutation or cookie issuance. No private data, URL-supplied identity or user preferences are rendered. Shell page sends no-store, nosniff, no-referrer and restrictive CSP (local assets/connect/form targets only; no inline scripts/styles, no framing or base URI). This is a page policy, not a full deployment security audit. API security headers, endpoints, services, error semantics and health behavior remain unchanged.
+- Base template supplies semantic header, main navigation, one main landmark and footer; skip link focuses main. Responsive navigation wraps without a JavaScript hamburger. Home is the only available page; planned Play, Sessions and Account entries are noninteractive text, not broken links. The public shell is explicitly labelled a preview; no dummy private state or simulated successful gameplay. Footer links to the existing development Swagger page. Future pages will extend the base and use `/login`, `/account`, `/games`, `/sessions`, `/sessions/{session_id}` and `/settings` as appropriate; no future routes are registered now. Full caller/matrix and preferences behavior remain later increments.
+- Design and layout CSS stay separate. Hero and cards stack at narrow widths; links have minimum 44px height. System fonts, fixed navy/lime theme and no external resources. No new JS in 5B. Keep local development only, with browser-managed cookies and existing origin/CSRF contract in 5C onward.
+
+### Acceptance gate
+
+- [ ] Confirm clean 5A baseline, run `uv lock`, inspect intended Jinja/metadata lock changes, then `uv lock --check` and `uv sync --locked --dev`.
+- [ ] Run locked Ruff after formatting, format check, strict mypy, Alembic current/check and full pytest warnings-as-errors; record results and commit/push.
+- [ ] Start local server, open `/`, inspect desktop/mobile layout, tab to skip link and verify assets load. Confirm `/health` and `/docs` remain functional.
+- [ ] No private content, working account actions or live gameplay in 5B. Complete actual browser workflow and cross-engine acceptance by 5I.
+
+### Preparation evidence
+
+Eight new layout tests plus seven design-token and 23 OpenAPI tests passed (38 total in 1.80 s) in reconstructed source with Python 3.13.5, Jinja2 3.1.6 and FastAPI 0.128.2. Tested HTML landmarks, ignored query inputs, security headers, local asset MIME and missing files, all 18 API operations, health and template escaping. A real local Uvicorn HTTP request returned 200. Chromium 144.0.7559.96 blocked direct localhost navigation by environment policy; rendered exact TestClient HTML with served CSS inlined in memory instead, at 320, 375, 768 and 1440 px. No horizontal overflow, all regular links at least 44px tall and keyboard skip target passed. This does not verify CSP/asset loading in a real browser navigation, browser authentication, or full accessibility conformance. Expected full locked suite: 628 tests (620 from 5A plus 8). Lock regeneration, Ruff, mypy and live PostgreSQL must be run on the actual checkout.
+
+Full reconstructed deterministic regression: 626 passed in 85.03 seconds with warnings as errors; branch-enabled overall coverage 99% (2285 statements, 19 missed; 418 branches, 17 partial). The two existing Hypothesis modules could not run because Hypothesis is unavailable. Disposable SQLite upgrade/current/check passed at revision 0002 with no schema drift. The earlier 5A documents are copied from the delivered package, not a verified committed feature branch. The local package source baseline is reconstructed, not a fresh Git checkout.

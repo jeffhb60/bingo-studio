@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en" data-accent="{{ accent }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b101b">
+  <title>{{ page_title }} · {{ site_title }}</title>
+  <link rel="stylesheet" href="/assets/design.css">
+  <link rel="stylesheet" href="/assets/layout.css">
+</head>
+<body class="bs-app">
+  <a class="bs-skip" href="#main-content">Skip to main content</a>
+  <header class="bs-header">
+    <div class="bs-container bs-header-inner">
+      <a class="bs-brand" href="/" aria-label="{{ site_title }} home">
+        <span class="bs-brand-mark" aria-hidden="true">B</span>
+        <span>{{ site_title }}</span>
+      </a>
+      <nav class="bs-nav" aria-label="Main navigation">
+        <a class="bs-nav-item" href="/" aria-current="page">Home</a>
+        <span class="bs-nav-item bs-nav-planned">Play <small>Coming soon</small></span>
+        <span class="bs-nav-item bs-nav-planned">Sessions <small>Coming soon</small></span>
+        <span class="bs-nav-item bs-nav-planned">Account <small>Coming soon</small></span>
+      </nav>
+    </div>
+  </header>
+  <main class="bs-container bs-main bs-stack" id="main-content" tabindex="-1">
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="bs-footer">
+    <div class="bs-container bs-footer-inner">
+      <span>{{ site_title }} · Development preview</span>
+      <a class="bs-footer-link" href="/docs">API documentation</a>
+    </div>
+  </footer>
+</body>
+</html>

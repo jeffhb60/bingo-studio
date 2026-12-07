@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="bs-hero" aria-labelledby="welcome-title">
+  <div class="bs-stack">
+    <p class="bs-kicker">Your game control center</p>
+    <h1 id="welcome-title">Bingo, without the clutter.</h1>
+    <p class="bs-muted bs-intro">Your game night, made simple. Choose a game, call each draw, and pick up where you left off.</p>
+    <p class="bs-notice">Layout preview only. Account access and live gameplay are not connected to these pages yet.</p>
+  </div>
+  <div class="bs-panel bs-hero-art bs-stack" aria-hidden="true">
+    <p class="bs-kicker">Game board</p>
+    <div class="bs-letter-grid">
+      {% for letter in "BINGO" %}<span>{{ letter }}</span>{% endfor %}
+    </div>
+    <p class="bs-muted">Ready when you are.</p>
+  </div>
+</section>
+<section class="bs-stack" aria-labelledby="planned-title">
+  <h2 id="planned-title">Coming to your dashboard</h2>
+  <div class="bs-grid">
+    <article class="bs-panel bs-stack">
+      <h3>Play a game</h3>
+      <p class="bs-muted">Choose classic Bingo or a private game and start calling.</p>
+      <p class="bs-kicker">Planned</p>
+    </article>
+    <article class="bs-panel bs-stack">
+      <h3>Resume a session</h3>
+      <p class="bs-muted">Return to your saved game without losing your draw history.</p>
+      <p class="bs-kicker">Planned</p>
+    </article>
+    <article class="bs-panel bs-stack">
+      <h3>Manage your account</h3>
+      <p class="bs-muted">Sign in and personalize your Bingo Studio experience.</p>
+      <p class="bs-kicker">Planned</p>
+    </article>
+  </div>
+</section>
+{% endblock %}
